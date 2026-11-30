@@ -2,7 +2,7 @@
 import { Box, Button, Flex, Text } from "@chakra-ui/react";
 import React, { useState } from "react";
 import useCustomTheme from "@/hooks/useTheme";
-import { ShareType } from "@/helpers/models/share"; 
+import { ShareType } from "@/helpers/models/share";
 import Qr_code from "../sharecomponents/Qr_code";
 import SendMesageModal from "../sharecomponents/send_to_app_user";
 import SendMessage from "../sharecomponents/sendMessageModal";
@@ -59,7 +59,7 @@ function ShareEvent(props: Props) {
   const CloseModal = () => {
     setOpen(false);
     setTab(1);
-  };  
+  };
 
   const clickHandler = (event: any) => {
     event.stopPropagation();
@@ -68,13 +68,13 @@ function ShareEvent(props: Props) {
 
 
   const handler = (event: any) => {
-    event.stopPropagation(); 
+    event.stopPropagation();
   };
 
   return (
     <Flex onClick={handler}>
       {!community && (
-        <Box 
+        <Box
           width={"fit-content"}
           zIndex={"5"}
           mt={size === "18px" ? "10px" : "0px"}
@@ -134,7 +134,7 @@ function ShareEvent(props: Props) {
                   justifyContent={"center"}
                   w={"24px"}
                   h={"24px"}
-                  rounded={"md"} 
+                  rounded={"md"}
                 >
                   {newbtn && (
                     <HiOutlineShare
@@ -178,7 +178,7 @@ function ShareEvent(props: Props) {
         close={CloseModal}
         closeBtn={tab === 3 ? false : true}
       >
-        <Flex w={"full"} bgColor={secondaryBackgroundColor} flexDir={"column"} gap={"3"} py={tab !== 3 ? "3" : "0px"} rounded={"lg"} >
+        <Flex w={"full"} pos={"relative"} zIndex={"10"} bgColor={secondaryBackgroundColor} flexDir={"column"} gap={"3"} py={tab !== 3 ? "3" : "0px"} rounded={"lg"} >
           {tab !== 3 && (
             <Text textAlign={"center"} fontWeight={"semibold"} fontSize={"lg"} >
               {tab === 1 ? "Share" : tab === 2 ? "Share with friends" : ""}
@@ -209,6 +209,6 @@ function ShareEvent(props: Props) {
       </ModalLayout>
     </Flex>
   );
-} 
+}
 
 export default ShareEvent;

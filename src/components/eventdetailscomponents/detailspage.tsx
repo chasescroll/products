@@ -69,7 +69,6 @@ export default function DetailsPage(props: IEventType | any) {
                             }
                         />
                         <Flex
-                            zIndex={"20"}
                             pos={"absolute"}
                             bottom={"4"}
                             right={"4"}
@@ -266,7 +265,6 @@ export default function DetailsPage(props: IEventType | any) {
                                     eventMemberRole !== "ADMIN" && (
                                         <Flex
                                             bg={mainBackgroundColor}
-                                            zIndex={"5"}
                                             pos={["relative"]}
                                             bottom={"0px"}
                                             w={"full"}
