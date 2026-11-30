@@ -11,7 +11,8 @@ import httpService from '@/helpers/services/httpService'
 import { toaster } from '../ui/toaster'
 import { IUser } from '@/helpers/models/user'
 import { IDonationList } from '@/helpers/models/fundraising'
-import { CustomButton, CustomCheckbox, LoadingAnimation, ModalLayout, UserImage } from '../shared'
+import { CustomButton, CustomCheckbox, LoadingAnimation, UserImage } from '../shared'
+import { useModal } from '@/helpers/store/useRootModalStore'
 import { textLimit } from '@/helpers/utils/textlimit'
 import { CloseIcon, QuestionTwoIcon } from '@/svg'
 
@@ -118,6 +119,103 @@ export default function DonationCollaborator({ index, update, btn, singleData }:
         )
     }
 
+    useModal({
+        open,
+        close: () => setOpen(false),
+        children: (
+            <Flex w={"full"} flexDir={"column"} > 
+                <Flex w={"full"} px={"6"} pt={"8"} bg={secondaryBackgroundColor} >
+                    <Box>
+                        <Text color={colorMode === 'light' ? "#121212" : headerTextColor} fontSize={"24px"} lineHeight={"31.25px"} fontWeight={"bold"} >Invite Collaborators</Text>
+                        <Text color={colorMode === 'light' ? "#626262" : bodyTextColor} lineHeight={"20.83px"} >Kindly select users to collaborate with on this Fundraising.</Text>
+                    </Box>
+                    <Box w={"fit-content"} >
+                        <Box onClick={() => setOpen(false)} as='button'>
+                            <CloseIcon second={true} />
+                        </Box>
+                    </Box>
+                </Flex>
+
+                <Flex px={"6"} py={"4"} flexDir={"column"} gap={"2"} bg={secondaryBackgroundColor}  >
+                    {update && (
+                        <Flex rounded={"lg"} w={"full"} bg={"#EFF1FE"} py={"3px"} px={"9px"} >
+                            <Button onClick={() => changeTabHandler(false)} _hover={{ backgroundColor: !tab ? "white" : "transparent" }} borderBottom={!tab ? "1px solid #5465E0" : ""} width={"full"} bgColor={!tab ? "white" : "transparent"} h={"36px"} color={"#5465E0"} fontWeight={"medium"} fontSize={"sm"} >Network</Button>
+                            <Button onClick={() => changeTabHandler(true)} _hover={{ backgroundColor: tab ? "white" : "transparent" }} borderBottom={tab ? "1px solid #5465E0" : ""} width={"full"} bgColor={tab ? "white" : "transparent"} h={"36px"} color={"#5465E0"} fontWeight={"medium"} fontSize={"sm"} >Collaborators</Button>
+                        </Flex>
+                    )}
+                    <InputGroup startElement={
+                        <Flex pl={"3"} >
+                            <IoSearchOutline size={"20px"} />
+                        </Flex>
+                    }>
+                        <Input value={search} onChange={(e) => setSearch(e.target.value)} type="search" h={"45px"} rounded={"full"} bgColor={mainBackgroundColor} placeholder='Search for users' />
+                    </InputGroup>
+                </Flex>
+                {!tab && (
+                    <LoadingAnimation loading={isLoading} >
+                        <Flex flexDir={"column"} gap={"4"} maxH={"300px"} pb={"4"} px={"5"} overflowY={"auto"} >
+                            <>
+                                {results?.map((item: IUser, index: number) => {
+                                    if (results.length === index + 1) {
+                                        return (
+                                            <Box key={index.toString()} width={"full"} ref={ref} >
+                                                <UserCard {...item} collaborator={data[index]?.collaborators?.includes(item.userId)} />
+                                            </Box>
+                                        )
+                                    } else {
+                                        return (
+                                            <Box key={index.toString()} width={"full"} >
+                                                <UserCard {...item} collaborator={data[index]?.collaborators?.includes(item.userId)} />
+                                            </Box>
+                                        )
+                                    }
+                                })}
+                                {isRefetching && (
+                                    <Flex w={"full"} justifyContent={"center"} alignItems={"center"} py={"4"} >
+                                        <Spinner size={"sm"} />
+                                    </Flex>
+                                )}
+                            </>
+                        </Flex>
+                    </LoadingAnimation>
+                )}
+                {tab && (
+                    <Flex flexDir={"column"} gap={"4"} maxH={"300px"} pb={"4"} px={"5"} overflowY={"auto"} >
+                        {singleData?.collaborators?.map((item: any, index: number) => {
+                            return (
+                                <Box key={index.toString()} width={"full"} >
+                                    <UserCard {...item} collaborator={data[index]?.collaborators?.includes(item.userId)} />
+                                </Box>
+                            )
+                        })}
+                    </Flex>
+                )}
+                {!update && (
+                    <Box paddingX={'6'} position={"sticky"} bottom={"0px"} shadow='lg' bg={mainBackgroundColor} py={'20px'} >
+                        <CustomButton text='Done' onClick={() => setOpen(false)} width='100%' height='50px' bg='brand.chasescrollButtonBlue' color={'white'} />
+                    </Box>
+                )}
+                {update && (
+                    <Box paddingX={'6'} position={"sticky"} bottom={"0px"} shadow='lg' bg={mainBackgroundColor} py={'20px'} >
+                        <CustomButton text='Update' isLoading={editDonation?.isPending} disable={editDonation?.isPending} onClick={() => editDonation?.mutate({ ...data[0] })} width='100%' height='50px' bg='brand.chasescrollButtonBlue' color={'white'} />
+                    </Box>
+                )}
+            </Flex>
+        ),
+    })
+
+    useModal({
+        open: show,
+        close: () => setShow(false),
+        title: "Adding Collaborator",
+        children: (
+            <Box px={"6"} pb={"6"} >
+                <Text color={"gray.500"} >{"Fundraising organizers can manage individual and team access to the fundraising dashboard."}</Text>
+                <Text mt={"6"} color={"gray.500"} >{"When you make someone an Admin to your fundraising, they have full access to your fundraising dashboard such as donors lists and donation records."}</Text>
+            </Box>
+        ),
+    })
+
     return (
         <Flex>
             {data[0]?.collaborators && (
@@ -125,9 +223,6 @@ export default function DonationCollaborator({ index, update, btn, singleData }:
                     {update && (
                         <Flex gap={"3"} alignItems={"center"} >
                             <Button onClick={() => setOpen(true)} bgColor={"#5D70F9"} px={"2"} fontSize={"9px"} color={"white"} h={"25px"} pt={"0.9px"} rounded={"32px"}>{data[0]?.collaborators?.length > 0 ? "Edit" : "Invite"} Collaborator</Button>
-                            {/* <Box onClick={() => setShow(true)} color={"gray.500"} as='button' >
-                            <QuestionTwoIcon />
-                        </Box> */}
                         </Flex>
                     )}
                     {btn && (
@@ -140,124 +235,6 @@ export default function DonationCollaborator({ index, update, btn, singleData }:
                     )}
                 </>
             )}
-            {/* {!update && (
-                <Flex flexDir={"column"} w={"fit-content"} gap={"3"} alignItems={"end"} >
-                    <Flex gap={"3"} alignItems={"center"} >
-                        {(data[index].collaborators) && (
-                            <Flex onClick={() => setOpen(true)} as={'button'} gap={"1"} alignItems={"center"} mr={"auto"} >
-                                <CollaboratorIcon />
-                                {(data[index]?.collaborators?.length < 0) && (
-                                    <Text color={"#1732F7"} lineHeight={"22px"} >Invite Collaborators and Teams</Text>
-                                )}
-                                {(payload[0]?.collaborators?.length > 0) && (
-                                    <Flex alignItems={"center"} gap={"2"} >
-                                        <Text color={"#1732F7"} lineHeight={"22px"} >Edit Collaborators and Teams</Text>
-                                    </Flex>
-                                )}
-                            </Flex>
-
-                        )}
-                        <Box onClick={() => setShow(true)} color={"gray.500"} as='button' >
-                            <QuestionTwoIcon />
-                        </Box>
-                    </Flex>
-                    <Flex gap={"3"} >
-                        {data[index]?.collaborators?.length > 0 && (
-                            <Flex height={"23px"} px={"2"} justifyContent={"center"} alignItems={"center"} fontWeight={"bold"} fontSize={"xs"} rounded={"32px"} bg={"#DCF9CF66"} color={"#3EC30F"} >
-                                {data[index]?.collaborators?.length + " Admin" + (data[index]?.collaborators.length > 1 ? "s" : "")}
-                            </Flex>
-                        )}
-                    </Flex>
-                </Flex>
-            )} */}
-            <ModalLayout open={open} trigger={true} close={() => setOpen(false)} >
-                <Flex w={"full"} flexDir={"column"} > 
-                    <Flex w={"full"} px={"6"} pt={"8"} bg={secondaryBackgroundColor} >
-                        <Box>
-                            <Text color={colorMode === 'light' ? "#121212" : headerTextColor} fontSize={"24px"} lineHeight={"31.25px"} fontWeight={"bold"} >Invite Collaborators</Text>
-                            <Text color={colorMode === 'light' ? "#626262" : bodyTextColor} lineHeight={"20.83px"} >Kindly select users to collaborate with on this Fundraising.</Text>
-                        </Box>
-                        <Box w={"fit-content"} >
-                            <Box onClick={() => setOpen(false)} as='button'>
-                                <CloseIcon second={true} />
-                            </Box>
-                        </Box>
-                    </Flex>
-
-                    <Flex px={"6"} py={"4"} flexDir={"column"} gap={"2"} bg={secondaryBackgroundColor}  >
-                        {update && (
-                            <Flex rounded={"lg"} w={"full"} bg={"#EFF1FE"} py={"3px"} px={"9px"} >
-                                <Button onClick={() => changeTabHandler(false)} _hover={{ backgroundColor: !tab ? "white" : "transparent" }} borderBottom={!tab ? "1px solid #5465E0" : ""} width={"full"} bgColor={!tab ? "white" : "transparent"} h={"36px"} color={"#5465E0"} fontWeight={"medium"} fontSize={"sm"} >Network</Button>
-                                <Button onClick={() => changeTabHandler(true)} _hover={{ backgroundColor: tab ? "white" : "transparent" }} borderBottom={tab ? "1px solid #5465E0" : ""} width={"full"} bgColor={tab ? "white" : "transparent"} h={"36px"} color={"#5465E0"} fontWeight={"medium"} fontSize={"sm"} >Collaborators</Button>
-                            </Flex>
-                        )}
-                        <InputGroup startElement={
-                            <Flex pl={"3"} >
-                                <IoSearchOutline size={"20px"} />
-                            </Flex>
-                        }>
-                            <Input value={search} onChange={(e) => setSearch(e.target.value)} type="search" h={"45px"} rounded={"full"} bgColor={mainBackgroundColor} placeholder='Search for users' />
-                        </InputGroup>
-                    </Flex>
-                    {!tab && (
-                        <LoadingAnimation loading={isLoading} >
-                            <Flex flexDir={"column"} gap={"4"} maxH={"300px"} pb={"4"} px={"5"} overflowY={"auto"} >
-                                <>
-                                    {results?.map((item: IUser, index: number) => {
-                                        if (results.length === index + 1) {
-                                            return (
-                                                <Box key={index.toString()} width={"full"} ref={ref} >
-                                                    <UserCard {...item} collaborator={data[index]?.collaborators?.includes(item.userId)} />
-                                                </Box>
-                                            )
-                                        } else {
-                                            return (
-                                                <Box key={index.toString()} width={"full"} >
-                                                    <UserCard {...item} collaborator={data[index]?.collaborators?.includes(item.userId)} />
-                                                </Box>
-                                            )
-                                        }
-                                    })}
-                                    {isRefetching && (
-                                        <Flex w={"full"} justifyContent={"center"} alignItems={"center"} py={"4"} >
-                                            <Spinner size={"sm"} />
-                                        </Flex>
-                                    )}
-                                </>
-                            </Flex>
-                        </LoadingAnimation>
-                    )}
-                    {tab && (
-                        <Flex flexDir={"column"} gap={"4"} maxH={"300px"} pb={"4"} px={"5"} overflowY={"auto"} >
-                            {singleData?.collaborators?.map((item: any, index: number) => {
-                                return (
-                                    <Box key={index.toString()} width={"full"} >
-                                        <UserCard {...item} collaborator={data[index]?.collaborators?.includes(item.userId)} />
-                                    </Box>
-                                )
-                            })}
-                        </Flex>
-                    )}
-                    {!update && (
-                        <Box paddingX={'6'} position={"sticky"} bottom={"0px"} shadow='lg' bg={mainBackgroundColor} py={'20px'} >
-                            <CustomButton text='Done' onClick={() => setOpen(false)} width='100%' height='50px' bg='brand.chasescrollButtonBlue' color={'white'} />
-                        </Box>
-                    )}
-                    {update && (
-                        <Box paddingX={'6'} position={"sticky"} bottom={"0px"} shadow='lg' bg={mainBackgroundColor} py={'20px'} >
-                            <CustomButton text='Update' isLoading={editDonation?.isPending} disable={editDonation?.isPending} onClick={() => editDonation?.mutate({ ...data[0] })} width='100%' height='50px' bg='brand.chasescrollButtonBlue' color={'white'} />
-                        </Box>
-                    )}
-                </Flex>
-            </ModalLayout>
-
-
-            <ModalLayout open={show} close={() => setShow(false)} title={"Adding Collaborator"}>
-                <Box px={"6"} pb={"6"} >
-                    <Text color={"gray.500"} >{"Fundraising organizers can manage individual and team access to the fundraising dashboard."}</Text>
-                    <Text mt={"6"} color={"gray.500"} >{"When you make someone an Admin to your fundraising, they have full access to your fundraising dashboard such as donors lists and donation records."}</Text>
-                </Box>
-            </ModalLayout>
         </Flex>
     )
 }

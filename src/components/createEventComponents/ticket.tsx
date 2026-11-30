@@ -1,6 +1,7 @@
 "use client"
 import { Flex, Image, Text } from "@chakra-ui/react";
-import { CustomButton, CustomInput, ModalLayout, TicketFormInput } from "../shared";
+import { CustomButton, CustomInput, TicketFormInput } from "../shared";
+import { useModal } from "@/helpers/store/useRootModalStore";
 import NumberPicker from "./ticket/numberPicker";
 import useCustomTheme from "@/hooks/useTheme";
 import { useState } from "react";
@@ -102,6 +103,70 @@ export default function Ticket(
         return eventData?.productTypeData[index]?.ticketsSold ?? 0
     }
 
+    useModal({
+        open,
+        size: "xl",
+        closeBtn: true,
+        close: () => setOpen(false),
+        children: (
+            <Flex w={"full"} h={"80vh"} overflowY={"auto"} gap={"4"} p={"7"} flexDirection={"column"} >
+                <Flex gap={"2"} alignItems={"center"} >
+                    <Image src={"/images/logo.png"} alt="logo" w={"50px"} h={"50px"} />
+                    <Text fontSize={"25px"} fontWeight={"semibold"} >Chase<span style={{ color: primaryColor }} >scroll</span></Text>
+                </Flex>
+                <Flex w={"full"} flexDir={"column"} gap={"4"} pt={"6"} >
+                    <Text color={primaryColor} fontSize={"20px"} pb={"6"} textAlign={"center"} fontWeight={"semibold"} >Email Template</Text>
+                    <Text>Hello {user?.firstName + " " + user?.lastName},</Text>
+                    <Text>Thank you for securing your ticket to <span style={{ color: primaryColor, fontWeight: "600" }} >{formik?.values?.eventName}</span> We're excited to have you join us for an unforgettable experience filled with connections, insights, and impact</Text>
+                    <Flex flexDir={"column"} gap={"1"} >
+                        <Text color={primaryColor} fontWeight={"600"} >Event Details</Text>
+                        <Text>Event Name: <span style={{ fontWeight: "600" }} >{formik?.values?.eventName}</span></Text>
+                        <Text>Date: <span style={{ fontWeight: "600" }} >{dateFormat(formik?.values?.startDate)}</span></Text>
+                        <Text>Venue: <span style={{ fontWeight: "600" }} >{formik?.values?.location?.toBeAnnounced ? "To Be Announced" : formik?.values?.location?.locationDetails ? formik?.values?.location?.locationDetails : formik?.values?.location?.link}</span></Text>
+                        <Text>Time: {timeFormat(formik?.values?.startDate)}</Text>
+                        <Text>Your ticket is confirmed—no need to print anything. Simply bring this email or a screenshot your digital ticket with QR code on your phone for check-in.</Text>
+                    </Flex>
+                    <Flex flexDir={"column"} >
+                        <CustomInput textarea={true} name={`additionalMessage`} label="Additional message here:" />
+                    </Flex>
+                    <CustomButton isLoading={isLoading} onClick={()=> setOpen(false)} text={"Done"} maxW={["150px"]} ml={"auto"} borderRadius={"999px"} />
+                </Flex>
+            </Flex>
+        ),
+    })
+
+    useModal({
+        open,
+        size: "xl",
+        closeBtn: true,
+        close: () => setOpen(false),
+        children: (
+            <Flex w={"full"} h={"80vh"} overflowY={"auto"} gap={"4"} p={"7"} flexDirection={"column"} >
+                <Flex gap={"2"} alignItems={"center"} >
+                    <Image src={"/images/logo.png"} alt="logo" w={"50px"} h={"50px"} />
+                    <Text fontSize={"25px"} fontWeight={"semibold"} >Chase<span style={{ color: primaryColor }} >scroll</span></Text>
+                </Flex>
+                <Flex w={"full"} flexDir={"column"} gap={"4"} pt={"6"} >
+                    <Text color={primaryColor} fontSize={"20px"} pb={"6"} textAlign={"center"} fontWeight={"semibold"} >Email Template</Text>
+                    <Text>Hello {user?.firstName + " " + user?.lastName},</Text>
+                    <Text>Thank you for securing your ticket to <span style={{ color: primaryColor, fontWeight: "600" }} >{formik?.values?.eventName}</span> We&apos;re excited to have you join us for an unforgettable experience filled with connections, insights, and impact</Text>
+                    <Flex flexDir={"column"} gap={"1"} >
+                        <Text color={primaryColor} fontWeight={"600"} >Event Details</Text>
+                        <Text>Event Name: <span style={{ fontWeight: "600" }} >{formik?.values?.eventName}</span></Text>
+                        <Text>Date: <span style={{ fontWeight: "600" }} >{dateFormat(formik?.values?.startDate)}</span></Text>
+                        <Text>Venue: <span style={{ fontWeight: "600" }} >{formik?.values?.location?.toBeAnnounced ? "To Be Announced" : formik?.values?.location?.locationDetails ? formik?.values?.location?.locationDetails : formik?.values?.location?.link}</span></Text>
+                        <Text>Time: {timeFormat(formik?.values?.startDate)}</Text>
+                        <Text>Your ticket is confirmed—no need to print anything. Simply bring this email or a screenshot your digital ticket with QR code on your phone for check-in.</Text>
+                    </Flex>
+                    <Flex flexDir={"column"} >
+                        <CustomInput textarea={true} name={`additionalMessage`} label="Additional message here:" />
+                    </Flex>
+                    <CustomButton isLoading={isLoading} onClick={()=> setOpen(false)} text={"Done"} maxW={["150px"]} ml={"auto"} borderRadius={"999px"} />
+                </Flex>
+            </Flex>
+        ),
+    })
+
     return (
         <Flex w={"full"} h={"full"} flexDir={"column"} gap={"4"} px={"4"} >
             <Flex w={"full"} flexDir={"column"} >
@@ -161,31 +226,6 @@ export default function Ticket(
                 <CustomButton onClick={() => router.back()} text={"Back"} borderColor={primaryColor} backgroundColor={mainBackgroundColor} color={primaryColor} maxW={["full", "full", "250px"]} borderRadius={"999px"} />
                 <CustomButton isLoading={isLoading} onClick={clickHandler} text={"Submit"} maxW={["full", "full", "250px"]} borderRadius={"999px"} />
             </Flex>
-            <ModalLayout open={open} trigger={true} size={"xl"} closeBtn close={() => setOpen(false)} >
-                <Flex w={"full"} h={"80vh"} overflowY={"auto"} gap={"4"} p={"7"} flexDirection={"column"} >
-                    <Flex gap={"2"} alignItems={"center"} >
-                        <Image src={"/images/logo.png"} alt="logo" w={"50px"} h={"50px"} />
-                        <Text fontSize={"25px"} fontWeight={"semibold"} >Chase<span style={{ color: primaryColor }} >scroll</span></Text>
-                    </Flex>
-                    <Flex w={"full"} flexDir={"column"} gap={"4"} pt={"6"} >
-                        <Text color={primaryColor} fontSize={"20px"} pb={"6"} textAlign={"center"} fontWeight={"semibold"} >Email Template</Text>
-                        <Text>Hello {user?.firstName + " " + user?.lastName},</Text>
-                        <Text>Thank you for securing your ticket to <span style={{ color: primaryColor, fontWeight: "600" }} >{formik?.values?.eventName}</span> We're excited to have you join us for an unforgettable experience filled with connections, insights, and impact</Text>
-                        <Flex flexDir={"column"} gap={"1"} >
-                            <Text color={primaryColor} fontWeight={"600"} >Event Details</Text>
-                            <Text>Event Name: <span style={{ fontWeight: "600" }} >{formik?.values?.eventName}</span></Text>
-                            <Text>Date: <span style={{ fontWeight: "600" }} >{dateFormat(formik?.values?.startDate)}</span></Text>
-                            <Text>Venue: <span style={{ fontWeight: "600" }} >{formik?.values?.location?.toBeAnnounced ? "To Be Announced" : formik?.values?.location?.locationDetails ? formik?.values?.location?.locationDetails : formik?.values?.location?.link}</span></Text>
-                            <Text>Time: {timeFormat(formik?.values?.startDate)}</Text>
-                            <Text>Your ticket is confirmed—no need to print anything. Simply bring this email or a screenshot your digital ticket with QR code on your phone for check-in.</Text>
-                        </Flex>
-                        <Flex flexDir={"column"} >
-                            <CustomInput textarea={true} name={`additionalMessage`} label="Additional message here:" />
-                        </Flex>
-                        <CustomButton isLoading={isLoading} onClick={()=> setOpen(false)} text={"Done"} maxW={["150px"]} ml={"auto"} borderRadius={"999px"} />
-                    </Flex>
-                </Flex>
-            </ModalLayout>
         </Flex>
     )
 }

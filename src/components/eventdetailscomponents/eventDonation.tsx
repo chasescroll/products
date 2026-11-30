@@ -12,7 +12,8 @@ import { capitalizeFLetter } from '@/helpers/utils/capitalLetter'
 import { textLimit } from '@/helpers/utils/textlimit'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import PrBtn from '../prcomponent/prBtn'
-import { DonationGraph, LoadingAnimation, ModalLayout } from '../shared'
+import { DonationGraph, LoadingAnimation } from '../shared'
+import { useModal } from '@/helpers/store/useRootModalStore'
 import DonationBtn from '../shared/donationBtn'
 import { useFetchData } from '@/hooks/useFetchData'
 
@@ -79,6 +80,21 @@ export default function EventDonation({ checkbox, item }: { checkbox?: boolean, 
         router?.push("/product/details/fundraising/" + item)
     }
 
+    useModal({
+        open,
+        close: () => setOpen(false),
+        size: "xs",
+        children: (
+            <Flex width='100%' justifyContent={'center'} p={"4"} height='100%' alignItems={'center'} flexDir={"column"} gap={3}>
+                <Image alt='delete' src='/images/deleteaccount.svg' />
+                <Text fontWeight={"700"} textAlign={'center'} fontSize={'20px'}>Remove Fundraising </Text>
+                <Text textAlign={'center'} fontSize={'14px'} >Are you sure you want to remove <span style={{ fontWeight: "bold" }} >{capitalizeFLetter(data?.[0]?.fundRaiser?.name)}</span>, this action cannot be undone.</Text>
+                <Button rounded={"full"} disabled={deleteFundraising.isPending} onClick={removeHandler} loading={deleteFundraising.isPending} fontSize={"14px"} width='100%' height='42px' bg='red' color="white" variant='solid'>Remove</Button>
+                <Button rounded={"full"} variant={"outline"} bgColor={mainBackgroundColor} borderColor={primaryColor} onClick={() => setOpen(false)} width='100%' height='42px' borderWidth={'1px'} color={primaryColor}>Cancel</Button>
+            </Flex>
+        ),
+    })
+
     return (
         <LoadingAnimation loading={isLoading} >
             {data?.length > 0 && (
@@ -111,15 +127,6 @@ export default function EventDonation({ checkbox, item }: { checkbox?: boolean, 
                             )}
                         </Flex>
                     )}
-                    <ModalLayout open={open} trigger={true} close={() => setOpen(false)} size={"xs"} >
-                        <Flex width='100%' justifyContent={'center'} p={"4"} height='100%' alignItems={'center'} flexDir={"column"} gap={3}>
-                            <Image alt='delete' src='/images/deleteaccount.svg' />
-                            <Text fontWeight={"700"} textAlign={'center'} fontSize={'20px'}>Remove Fundraising </Text>
-                            <Text textAlign={'center'} fontSize={'14px'} >Are you sure you want to remove <span style={{ fontWeight: "bold" }} >{capitalizeFLetter(data[0]?.fundRaiser?.name)}</span>, this action cannot be undone.</Text>
-                            <Button rounded={"full"} disabled={deleteFundraising.isPending} onClick={removeHandler} loading={deleteFundraising.isPending} fontSize={"14px"} width='100%' height='42px' bg='red' color="white" variant='solid'>Remove</Button>
-                            <Button rounded={"full"} variant={"outline"} bgColor={mainBackgroundColor} borderColor={primaryColor} onClick={() => setOpen(false)} width='100%' height='42px' borderWidth={'1px'} color={primaryColor}>Cancel</Button>
-                        </Flex>
-                    </ModalLayout>
                 </Flex>
             )} 
             {(item?.isOrganizer && data?.length === 0) && (

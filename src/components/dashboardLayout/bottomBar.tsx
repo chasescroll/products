@@ -3,7 +3,7 @@ import { HomeIcon, Login, UsersIcon } from "@/svg";
 import { KisokIcon, SidebarWalletIcon, NotificationIcon } from "@/svg/sidebarIcons";
 import { Button, Flex, Link, Text } from "@chakra-ui/react";
 import { usePathname, useRouter } from "next/navigation";
-import { ModalLayout, UserImage } from "../shared";
+import { UserImage } from "../shared";
 import { useDetails } from "@/helpers/store/useUserDetails";
 import { DASHBOARDPAGE_URL, LANDINGPAGE_URL } from "@/helpers/services/urls";
 import Cookies from "js-cookie"

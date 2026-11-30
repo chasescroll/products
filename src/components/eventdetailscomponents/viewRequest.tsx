@@ -5,7 +5,8 @@ import { IoIosClose } from 'react-icons/io'
 import EventApplication from './eventApplication'
 import InfiniteScrollerComponent from '@/hooks/infiniteScrollerComponent'
 import { IEventType } from '@/helpers/models/event'
-import { CustomButton, LoadingAnimation, ModalLayout } from '../shared'
+import { CustomButton, LoadingAnimation } from '../shared'
+import { useModal } from '@/helpers/store/useRootModalStore'
 
 export default function ViewRequest(props: IEventType) {
 
@@ -28,6 +29,35 @@ export default function ViewRequest(props: IEventType) {
     console.log(data);
 
 
+    useModal({
+        size: "full",
+        open,
+        close: () => setOpen(false),
+        children: (
+            <Flex w={"full"} flexDir={"column"} p={"4"} gap={"4"} >
+                <Flex w={"full"} justifyContent={"space-between"} alignItems={"center"} >
+                    <Flex >
+                        <Flex pb={"1"} as={"button"} onClick={() => setTab(false)} px={"3"} borderBottomWidth={"2px"} borderBottomColor={!tab ? primaryColor : borderColor} >
+                            <Text fontWeight={"500"} fontSize={"sm"} >Services </Text>
+                        </Flex>
+                        <Flex pb={"1"} as={"button"} onClick={() => setTab(true)} px={"3"} borderBottomWidth={"2px"} borderBottomColor={tab ? primaryColor : borderColor}  >
+                            <Text fontWeight={"500"} fontSize={"sm"} >Rentals </Text>
+                        </Flex>
+                    </Flex>
+                    <Flex onClick={() => setOpen(false)} as={"button"} >
+                        <IoIosClose size={"25px"} />
+                    </Flex>
+                </Flex>
+                {!tab && (
+                    <EventApplication results={results} loading={isLoading} type="SERVICE" />
+                )}
+                {tab && (
+                    <EventApplication results={rentalData} loading={loadingRental} type="RENTAL" />
+                )}
+            </Flex>
+        ),
+    })
+
     return (
         <LoadingAnimation loading={isLoading || loadingRental} >
             <Flex h={"130px"} display={"flex"} justifyContent={"center"} bgColor={mainBackgroundColor} flexDir={"column"} borderWidth={"1px"} rounded={"8px"} p={"3"} gap={"3"}  >
@@ -38,29 +68,6 @@ export default function ViewRequest(props: IEventType) {
                 </Flex>
                 </Flex>
                 <CustomButton onClick={() => setOpen(true)} text={"View proposal"} fontSize={"14px"} width={"150px"} borderWidth={"1px"} borderColor={primaryColor} color={primaryColor} backgroundColor={mainBackgroundColor} />
-                <ModalLayout size={"full"} trigger={true} open={open} close={() => setOpen(false)} >
-                    <Flex w={"full"} flexDir={"column"} p={"4"} gap={"4"} >
-                        <Flex w={"full"} justifyContent={"space-between"} alignItems={"center"} >
-                            <Flex >
-                                <Flex pb={"1"} as={"button"} onClick={() => setTab(false)} px={"3"} borderBottomWidth={"2px"} borderBottomColor={!tab ? primaryColor : borderColor} >
-                                    <Text fontWeight={"500"} fontSize={"sm"} >Services </Text>
-                                </Flex>
-                                <Flex pb={"1"} as={"button"} onClick={() => setTab(true)} px={"3"} borderBottomWidth={"2px"} borderBottomColor={tab ? primaryColor : borderColor}  >
-                                    <Text fontWeight={"500"} fontSize={"sm"} >Rentals </Text>
-                                </Flex>
-                            </Flex>
-                            <Flex onClick={() => setOpen(false)} as={"button"} >
-                                <IoIosClose size={"25px"} />
-                            </Flex>
-                        </Flex>
-                        {!tab && (
-                            <EventApplication results={results} loading={isLoading} type="SERVICE" />
-                        )}
-                        {tab && (
-                            <EventApplication results={rentalData} loading={loadingRental} type="RENTAL" />
-                        )}
-                    </Flex>
-                </ModalLayout>
             </Flex>
         </LoadingAnimation>
     )

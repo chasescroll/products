@@ -1,4 +1,5 @@
-import { CustomButton, CustomDatePicker, ModalLayout, TicketFormInput } from "@/components/shared";
+import { CustomButton, CustomDatePicker, TicketFormInput } from "@/components/shared";
+import { useModal } from "@/helpers/store/useRootModalStore";
 import useCustomTheme from "@/hooks/useTheme";
 import { Flex, Text } from "@chakra-ui/react";
 import { useState } from "react";
@@ -91,6 +92,36 @@ export default function EarlyBirdBtn(
         }
     }
 
+    useModal({
+        open,
+        size: ["full", "full", "lg"],
+        close: removeHandler,
+        closeBtn: true,
+        children: (
+            <Flex pos={"relative"} w={"full"} h={["100vh", "100vh" ,"80vh"]} overflowY={"auto"}  flexDir={"column"} rounded={"2xl"} gap={"4"} p={"4"} >
+                <Flex flexDir={"column"} gap={"2"} >
+                    <Text fontSize={"22px"} fontWeight={"600"} >Early Bird Ticket</Text>
+                    <Text>Enter the ticket information</Text>
+                </Flex>
+                <TicketFormInput disabled={true} name={`productTypeData[0].ticketType`} label="Enter Ticket Name" />
+                <TicketFormInput  type="number" name={`productTypeData[0].ticketPrice`} label="Enter Price" />
+                <TicketFormInput type="number" name={`productTypeData[0].totalNumberOfTickets`} label="Total number of tickets available to be sold for your events" />
+                <Flex flexDir={"column"} gap={"0.5"} >
+                    <Text fontSize={"14px"} fontWeight={"medium"} >Indicate the maximum number of tickets each user can purchase for your event</Text>
+                    <NumberPicker value={value?.productTypeData[0]?.maxTicketBuy} name={`productTypeData[0].maxTicketBuy`} setValue={setValue} />
+                </Flex>
+                <Flex gap={"4"} flexDir={"column"} w={"full"} >
+                    <CustomDatePicker label="Start *" end={value?.endDate} name={["productTypeData[0].startDate", "productTypeData[0].startTime", "productTypeData[0].endDate", "productTypeData[0].endTime"]} value={value?.productTypeData[0]?.startDate} setValue={setValue} />
+                    <CustomDatePicker label="End *" start={value?.productTypeData[0]?.startDate}  end={value?.endDate} name={["productTypeData[0].endDate", "productTypeData[0].endTime"]} value={value?.productTypeData[0]?.endDate} setValue={setValue} />
+                </Flex>
+                <TicketFormInput textarea={true} name={`productTypeData[0].description`} label="Enter Ticket Description" />
+                <Flex w={"full"} justifyContent={"end"} >
+                    <CustomButton onClick={closeHandler} text={"Done"} px={"6"} width={"fit-content"} borderRadius={"999px"} />
+                </Flex>
+            </Flex>
+        ),
+    })
+
     return (
         <Flex>
             <Flex gap={"1"}  >
@@ -104,29 +135,6 @@ export default function EarlyBirdBtn(
                     </Flex>
                 }
             </Flex>
-            <ModalLayout open={open} size={["full", "full" , "lg"]} trigger={true} close={removeHandler} closeBtn={true} >
-                <Flex pos={"relative"} w={"full"} h={["100vh", "100vh" ,"80vh"]} overflowY={"auto"}  flexDir={"column"} rounded={"2xl"} gap={"4"} p={"4"} >
-                    <Flex flexDir={"column"} gap={"2"} >
-                        <Text fontSize={"22px"} fontWeight={"600"} >Early Bird Ticket</Text>
-                        <Text>Enter the ticket information</Text>
-                    </Flex>
-                    <TicketFormInput disabled={true} name={`productTypeData[0].ticketType`} label="Enter Ticket Name" />
-                    <TicketFormInput  type="number" name={`productTypeData[0].ticketPrice`} label="Enter Price" />
-                    <TicketFormInput type="number" name={`productTypeData[0].totalNumberOfTickets`} label="Total number of tickets available to be sold for your events" />
-                    <Flex flexDir={"column"} gap={"0.5"} >
-                        <Text fontSize={"14px"} fontWeight={"medium"} >Indicate the maximum number of tickets each user can purchase for your event</Text>
-                        <NumberPicker value={value?.productTypeData[0]?.maxTicketBuy} name={`productTypeData[0].maxTicketBuy`} setValue={setValue} />
-                    </Flex>
-                    <Flex gap={"4"} flexDir={"column"} w={"full"} >
-                        <CustomDatePicker label="Start *" end={value?.endDate} name={["productTypeData[0].startDate", "productTypeData[0].startTime", "productTypeData[0].endDate", "productTypeData[0].endTime"]} value={value?.productTypeData[0]?.startDate} setValue={setValue} />
-                        <CustomDatePicker label="End *" start={value?.productTypeData[0]?.startDate}  end={value?.endDate} name={["productTypeData[0].endDate", "productTypeData[0].endTime"]} value={value?.productTypeData[0]?.endDate} setValue={setValue} />
-                    </Flex>
-                    <TicketFormInput textarea={true} name={`productTypeData[0].description`} label="Enter Ticket Description" />
-                    <Flex w={"full"} justifyContent={"end"} >
-                        <CustomButton onClick={closeHandler} text={"Done"} px={"6"} width={"fit-content"} borderRadius={"999px"} />
-                    </Flex>
-                </Flex>
-            </ModalLayout>
         </Flex>
     )
 }

@@ -4,7 +4,8 @@ import { Scanner as QrcodeScanner } from '@yudiel/react-qr-scanner';
 import { URLS } from '@/helpers/services/urls';
 import httpService from '@/helpers/services/httpService';
 import { useMutation } from '@tanstack/react-query';
-import { ModalLayout, Ticket } from '../shared';
+import { Ticket } from '../shared';
+import { useModal } from '@/helpers/store/useRootModalStore';
 import { ITicket } from '@/helpers/models/ticket';
 
 interface IProps {
@@ -71,15 +72,18 @@ export default function Scanner({
         return (new Date((ticket?.scanTimeStamp) ? (ticket?.scanTimeStamp[ticket?.scanTimeStamp?.length - 1]) : "")?.getDay() !== new Date((ticket?.scanTimeStamp) ? (ticket?.scanTimeStamp[ticket?.scanTimeStamp?.length - 2]) : "")?.getDay())
     }
 
-    return (
-        <>
-            <ModalLayout trigger={true} open={isOpen} closeBtn={true} close={() => onClose(false)} size="full" >
+    useModal({
+        open: isOpen,
+        closeBtn: true,
+        close: () => onClose(false),
+        size: "full",
+        children: (
+            <>
                 {!isPending && !scanned && (
                     <Box width={'full'} height={'100vh'} justifyContent={"center"} alignItems={"center"} px={"4"} bg={'black'}>
                         <Box width={'100%'} height={'100%'}> 
                             <QrcodeScanner
                                 onScan={(result) => handleScanner(result)}
-                                // onError={(err) => console.log(err)}
                                 constraints={{ facingMode: 'environment' }}
                             />
                         </Box>
@@ -91,8 +95,16 @@ export default function Scanner({
                         <Text>Verifing Ticket...</Text>
                     </VStack>
                 )}
-            </ModalLayout>
-            <ModalLayout size={"full"} trigger={true} open={open} close={() => setOpen(false)} >
+            </>
+        ),
+    })
+
+    useModal({
+        size: "full",
+        open,
+        close: () => setOpen(false),
+        children: (
+            <>
                 {(!isPending && isError) && (
                     <Box flex={1}>
                         <Text fontSize={'18px'} textAlign={'center'}>An error occured while scanning the ticket</Text>
@@ -102,7 +114,9 @@ export default function Scanner({
                 {(!isPending && !isError) &&
                     <Ticket close={closeHandler} showQrCode={true} approved={checkEventDay(ticket?.scanTimeStamp ? (ticket?.scanTimeStamp[ticket?.scanTimeStamp?.length - 1]) : "") && (approved || checkPreviousDate())} ticket={ticket as ITicket} />
                 }
-            </ModalLayout>
-        </>
-    )
+            </>
+        ),
+    })
+
+    return null
 }

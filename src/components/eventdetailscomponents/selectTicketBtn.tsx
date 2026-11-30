@@ -1,5 +1,6 @@
 import { Badge, Button, CloseButton, Drawer, Flex, IconButton, Kbd, Portal, Text } from "@chakra-ui/react";
-import { CustomButton, DescriptionCard, ModalLayout, ProductImageScroller } from "../shared";
+import { CustomButton, DescriptionCard, ProductImageScroller } from "../shared";
+import { useModal } from "@/helpers/store/useRootModalStore";
 import React, { useEffect, useState } from "react";
 import { IEventType, IProductTypeData } from "@/helpers/models/event";
 import { dateFormat, timeFormat } from "@/helpers/utils/dateFormat";
@@ -133,13 +134,13 @@ export default function SelectTicketBtn(
         setTotalPrice(0)
     }, [open])
 
-    return (
-        <Flex w={"full"} gap={"2"} flexDir={"column"} >
-            <Text fontWeight={"500"} fontSize={["xs", "xs", "sm"]} >See ticket{productTypeData?.length > 1 ? "s" : ""} available for this event</Text>
-            <Flex w={"full"} justifyContent={"end"} >
-                <CustomButton onClick={() => setOpen(true)} borderRadius={"999px"} fontSize={"14px"} text={"Select Ticket here"} />
-            </Flex>
-            <ModalLayout size={["full", "full", "xl"]} closeBtn={true} open={open} close={() => setOpen(false)} trigger={true} >
+    useModal({
+        size: ["full", "full", "xl"],
+        closeBtn: true,
+        open,
+        close: () => setOpen(false),
+        children: (
+            <>
                 <Flex w={"full"} maxH={"80vh"} display={["flex", "flex", "none"]} h={"full"} overflowY={"auto"} >
                     <Flex flexDir={"column"} h={"full"} py={"6"} w={"full"}>
                         <Flex flexDir={"column"} h={"fit-content"} gap={"7"} px={"3"} w={"full"} >
@@ -201,7 +202,6 @@ export default function SelectTicketBtn(
                                                         })} bgColor={secondaryBackgroundColor}
                                                             disabled={selectTicketType[checkType(item.ticketType)]?.numberOfTickets === 0 || !selectTicketType[checkType(item.ticketType)]?.numberOfTickets}
                                                             color={headerTextColor} rounded={"full"} size="sm">
-                                                            {/* <LuMinus /> */}
                                                             <Text fontWeight={"500"} fontSize={"25px"} >-</Text>
                                                         </IconButton>
                                                         {selectTicketType[checkType(item.ticketType)]?.numberOfTickets ?? "0"}
@@ -209,8 +209,6 @@ export default function SelectTicketBtn(
                                                             item: item,
                                                             type: "increase"
                                                         })} bgColor={secondaryBackgroundColor} color={headerTextColor} rounded={"full"} size="sm">
-                                                            {/* <LuPlus /> */}
-
                                                             <Text fontWeight={"500"} fontSize={"25px"} >+</Text>
                                                         </IconButton>
                                                     </Flex>
@@ -264,7 +262,6 @@ export default function SelectTicketBtn(
                                                         })} bgColor={secondaryBackgroundColor}
                                                             disabled={selectTicketType[checkType(item.ticketType)]?.numberOfTickets === 0 || !selectTicketType[checkType(item.ticketType)]?.numberOfTickets}
                                                             color={headerTextColor} rounded={"full"} size="sm">
-                                                            {/* <LuMinus /> */}
                                                             <Text fontWeight={"500"} fontSize={"25px"} >-</Text>
                                                         </IconButton>
                                                         {selectTicketType[checkType(item.ticketType)]?.numberOfTickets ?? "0"}
@@ -272,8 +269,6 @@ export default function SelectTicketBtn(
                                                             item: item,
                                                             type: "increase"
                                                         })} bgColor={secondaryBackgroundColor} color={headerTextColor} rounded={"full"} size="sm">
-                                                            {/* <LuPlus /> */}
-
                                                             <Text fontWeight={"500"} fontSize={"25px"} >+</Text>
                                                         </IconButton>
                                                     </Flex>
@@ -371,7 +366,6 @@ export default function SelectTicketBtn(
                                                         })} bgColor={secondaryBackgroundColor}
                                                             disabled={selectTicketType[checkType(item.ticketType)]?.numberOfTickets === 0 || !selectTicketType[checkType(item.ticketType)]?.numberOfTickets}
                                                             color={headerTextColor} rounded={"full"} size="sm">
-                                                            {/* <LuMinus /> */}
                                                             <Text fontWeight={"500"} fontSize={"25px"} >-</Text>
                                                         </IconButton>
                                                         {selectTicketType[checkType(item.ticketType)]?.numberOfTickets ?? "0"}
@@ -379,8 +373,6 @@ export default function SelectTicketBtn(
                                                             item: item,
                                                             type: "increase"
                                                         })} bgColor={secondaryBackgroundColor} color={headerTextColor} rounded={"full"} size="sm">
-                                                            {/* <LuPlus /> */}
-
                                                             <Text fontWeight={"500"} fontSize={"25px"} >+</Text>
                                                         </IconButton>
                                                     </Flex>
@@ -434,7 +426,6 @@ export default function SelectTicketBtn(
                                                         })} bgColor={secondaryBackgroundColor}
                                                             disabled={selectTicketType[checkType(item.ticketType)]?.numberOfTickets === 0 || !selectTicketType[checkType(item.ticketType)]?.numberOfTickets}
                                                             color={headerTextColor} rounded={"full"} size="sm">
-                                                            {/* <LuMinus /> */}
                                                             <Text fontWeight={"500"} fontSize={"25px"} >-</Text>
                                                         </IconButton>
                                                         {selectTicketType[checkType(item.ticketType)]?.numberOfTickets ?? "0"}
@@ -442,8 +433,6 @@ export default function SelectTicketBtn(
                                                             item: item,
                                                             type: "increase"
                                                         })} bgColor={secondaryBackgroundColor} color={headerTextColor} rounded={"full"} size="sm">
-                                                            {/* <LuPlus /> */}
-
                                                             <Text fontWeight={"500"} fontSize={"25px"} >+</Text>
                                                         </IconButton>
                                                     </Flex>
@@ -486,7 +475,16 @@ export default function SelectTicketBtn(
                         </Flex>
                     </Flex>
                 </Flex>
-            </ModalLayout>
+            </>
+        ),
+    })
+
+    return (
+        <Flex w={"full"} gap={"2"} flexDir={"column"} >
+            <Text fontWeight={"500"} fontSize={["xs", "xs", "sm"]} >See ticket{productTypeData?.length > 1 ? "s" : ""} available for this event</Text>
+            <Flex w={"full"} justifyContent={"end"} >
+                <CustomButton onClick={() => setOpen(true)} borderRadius={"999px"} fontSize={"14px"} text={"Select Ticket here"} />
+            </Flex>
         </Flex>
     )
 }

@@ -6,7 +6,7 @@ import { IDonationList } from '@/helpers/models/fundraising';
 import { textLimit } from '@/helpers/utils/textlimit';
 import { EventImage } from '../eventdetailscomponents';
 import CustomButton from './customButton';
-import ModalLayout from './modalLayout';
+import { useModal } from '@/helpers/store/useRootModalStore';
 import DonationTermAndCondition from './donationTermAndCondition';
 import usePayStack from '@/hooks/usePayStack'; 
 import { useDetails } from '@/helpers/store/useUserDetails';
@@ -69,6 +69,49 @@ export default function DonationBtn(props: {
         setOpen(true)
     }
 
+    useModal({
+        open,
+        size: "sm",
+        closeBtn: true,
+        close: () => setOpen(false),
+        children: (
+            <Flex w={"full"} flexDir={"column"} bg={mainBackgroundColor} rounded={"md"} gap={"5"} px={"4"} >
+                <Flex alignItems={"center"} rounded={"16px"} px={"8px"} pt={"12px"} >
+                    <Box w={"fit-content"} >
+                        <Flex width={"153px"} height={"127px"} >
+                            <EventImage data={item} height={"full"} />
+                        </Flex>
+                    </Box>
+                    <Flex height={"fit-content"} ml={"3"} flexDir={"column"} gap={"2px"} >
+                        <Text fontSize={"16px"} fontWeight={"bold"} >{`You're supporting `} {user?.firstName + " " + user?.lastName} on {textLimit(item?.name, 20)} Event</Text>
+                    </Flex>
+                </Flex>
+                <Flex flexDir={"column"} w={"full"} overflowX={"hidden"} gap={"3"} pb={"5"}  >
+                    <Text fontSize={"24px"} fontWeight={"600"} >Enter the Amount</Text>
+                    <Box w={"full"} gap={"2"} overflowX={"auto"} pb={"3"} >
+                        <Flex w={"fit-content"} gap={"2"}>
+                            {donate?.map((item) => (
+                                <Flex key={item} as={"button"} onClick={() => setValue(item?.replace("NGN ", ""))} rounded={"32px"} h={"25px"} w={"80px"} borderWidth={"2px"} justifyContent={"center"} alignItems={"center"} color={item.replace("NGN ", "") === value ? primaryColor : headerTextColor} borderColor={item.replace("NGN ", "") === value ? primaryColor : borderColor} fontSize={"12px"} fontWeight={"600"}  >
+                                    {item}
+                                </Flex>
+                            ))}
+                        </Flex>
+                    </Box>
+                    <Flex w={"full"} h={"50px"} pos={"relative"} >
+                        <Input value={value} placeholder='0' onChange={(e) => setValue(e.target.value)} w={"full"} h={"50px"} rounded={"32px"} pl={"8"} borderColor={borderColor} type='number' borderWidth={"1px"} />
+                        <Flex w={"fit-content"} h={"50px"} pos={"absolute"} justifyContent={"center"} alignItems={"center"} px={"4"} >
+                            ₦
+                        </Flex>
+                    </Flex>
+                    <CustomButton onClick={clickHandler} text="Donate" loading={payForDonation.isPending} borderRadius={"999px"} />
+                    <Flex w={"full"} justifyContent={"center"} >
+                        <DonationTermAndCondition refund={true} />
+                    </Flex>
+                </Flex>
+            </Flex>
+        ),
+    })
+
     return (
         <>
             {(userId !== props?.user?.userId && !event) && (
@@ -82,43 +125,6 @@ export default function DonationBtn(props: {
                     </Box>
                 </Box>
             }
-
-            <ModalLayout open={open} size='sm' closeBtn={true} trigger={true} close={() => setOpen(false)} >
-                <Flex w={"full"} flexDir={"column"} bg={mainBackgroundColor} rounded={"md"} gap={"5"} px={"4"} >
-                    <Flex alignItems={"center"} rounded={"16px"} px={"8px"} pt={"12px"} >
-                        <Box w={"fit-content"} >
-                            <Flex width={"153px"} height={"127px"} >
-                                <EventImage data={item} height={"full"} />
-                            </Flex>
-                        </Box>
-                        <Flex height={"fit-content"} ml={"3"} flexDir={"column"} gap={"2px"} >
-                            <Text fontSize={"16px"} fontWeight={"bold"} >{`You're supporting `} {user?.firstName + " " + user?.lastName} on {textLimit(item?.name, 20)} Event</Text>
-                        </Flex>
-                    </Flex>
-                    <Flex flexDir={"column"} w={"full"} overflowX={"hidden"} gap={"3"} pb={"5"}  >
-                        <Text fontSize={"24px"} fontWeight={"600"} >Enter the Amount</Text>
-                        <Box w={"full"} gap={"2"} overflowX={"auto"} pb={"3"} >
-                            <Flex w={"fit-content"} gap={"2"}>
-                                {donate?.map((item) => (
-                                    <Flex key={item} as={"button"} onClick={() => setValue(item?.replace("NGN ", ""))} rounded={"32px"} h={"25px"} w={"80px"} borderWidth={"2px"} justifyContent={"center"} alignItems={"center"} color={item.replace("NGN ", "") === value ? primaryColor : headerTextColor} borderColor={item.replace("NGN ", "") === value ? primaryColor : borderColor} fontSize={"12px"} fontWeight={"600"}  >
-                                        {item}
-                                    </Flex>
-                                ))}
-                            </Flex>
-                        </Box>
-                        <Flex w={"full"} h={"50px"} pos={"relative"} >
-                            <Input value={value} placeholder='0' onChange={(e) => setValue(e.target.value)} w={"full"} h={"50px"} rounded={"32px"} pl={"8"} borderColor={borderColor} type='number' borderWidth={"1px"} />
-                            <Flex w={"fit-content"} h={"50px"} pos={"absolute"} justifyContent={"center"} alignItems={"center"} px={"4"} >
-                                ₦
-                            </Flex>
-                        </Flex>
-                        <CustomButton onClick={clickHandler} text="Donate" loading={payForDonation.isPending} borderRadius={"999px"} />
-                        <Flex w={"full"} justifyContent={"center"} >
-                            <DonationTermAndCondition refund={true} />
-                        </Flex>
-                    </Flex>
-                </Flex>
-            </ModalLayout>
         </>
     )
 }

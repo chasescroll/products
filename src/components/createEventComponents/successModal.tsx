@@ -2,7 +2,8 @@
 import useCustomTheme from "@/hooks/useTheme"
 import { ThumbsUpIcon } from "@/svg"
 import { Flex, Text } from "@chakra-ui/react"
-import { CustomButton, ModalLayout } from "../shared"
+import { CustomButton } from "../shared"
+import { useModal } from "@/helpers/store/useRootModalStore"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 export default function SuccessModal(
@@ -27,8 +28,11 @@ export default function SuccessModal(
     const query = useSearchParams();
     const id = query?.get('id');
 
-    return (
-        <ModalLayout open={open} size="sm" trigger={true} close={() => setOpen(true)} >
+    useModal({
+        open,
+        size: "sm",
+        close: () => setOpen(true),
+        children: (
            <Flex w={"full"} justifyContent={"center"} >
            <Flex maxW={"300px"} flexDir={"column"} alignItems={"center"} py={"8"}>
                 <ThumbsUpIcon />
@@ -39,6 +43,8 @@ export default function SuccessModal(
                     color={"white"} text='Proceed to My Event' w={"full"} borderRadius={"999px"} />
             </Flex>
            </Flex>
-        </ModalLayout>
-    )
+        ),
+    })
+
+    return null
 }

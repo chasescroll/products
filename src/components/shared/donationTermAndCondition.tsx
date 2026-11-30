@@ -2,7 +2,7 @@
 import useCustomTheme from '@/hooks/useTheme'
 import { Box, Button, Flex, Text } from '@chakra-ui/react'
 import React, { useState } from 'react' 
-import ModalLayout from './modalLayout'
+import { useModal } from '@/helpers/store/useRootModalStore'
 
 export default function DonationTermAndCondition({ refund }: { refund?: boolean }) {
 
@@ -142,6 +142,51 @@ Chasescroll is not liable for any misuse of funds, fraudulent campaigns, or loss
 `
 
 
+    useModal({
+        size: "full",
+        open,
+        closeBtn: true,
+        close: () => setOpen(false),
+        children: (
+            <Box width={"full"} h={["100vh", "100vh", "full"]} bg={mainBackgroundColor} px={["0px", "8", "8"]} pt={"3"} pb={"4"} >
+                <Box display={"flex"} fontWeight={"medium"} flexDirection={"column"} fontSize={"sm"} px={"3"} py={"5"} >
+                    <Text fontSize={["18px", "24px", "24px"]} fontWeight={"bold"} lineHeight={"28.8px"} textAlign={"center"} >{refund ? "Fundraising Terms And Conditions" : "Fundraising Terms And Conditions"}</Text>
+                    {refund && (
+                        <Box
+                            my={"3"} lineHeight={"22px"}
+                            whiteSpace="pre-wrap"
+                            p={[2, 4, 4]}
+                            borderWidth="1px"
+                            borderRadius="md"
+                            overflowY="auto"
+                            maxH={["77vh"]}
+                            fontSize="sm"
+                        >
+                            {termsAndConditionsNew}
+                        </Box>
+                    )}
+                    {!refund && ( 
+                        <Box
+                            my={"3"} lineHeight={"22px"}
+                            whiteSpace="pre-wrap"
+                            p={[2, 4, 4]}
+                            borderWidth="1px"
+                            borderRadius="md"
+                            overflowY="auto"
+                            maxH={["77vh"]}
+                            fontSize="sm"
+                        >
+                            {termsAndConditions}
+                        </Box> 
+                    )}
+                    <Button onClick={() => setOpen(false)} w={refund ? "full" : ["full", "300px", "300px"]} mx={"auto"} h={"42px"} mt={"3"} borderWidth={"1px"} color={"#5465E0"} borderColor={"#5465E0"} rounded={"8px"} bgColor={"white"} _hover={{ backgroundColor: "white" }} >
+                        Done
+                    </Button>
+                </Box>
+            </Box>
+        ),
+    })
+
     return (
         (<Flex  >
             {refund && (
@@ -150,45 +195,6 @@ Chasescroll is not liable for any misuse of funds, fraudulent campaigns, or loss
             {!refund && (
                 <Text onClick={() => setOpen(true)} cursor={"pointer"} textDecor={"underline"} fontWeight={"bold"} fontSize={"12px"} color={primaryColor} >Fundraising Terms And Conditions</Text>
             )}
-            <ModalLayout size={"full"} open={open} trigger={true} closeBtn={true} close={()=> setOpen(false)} >
-                <Box width={"full"} h={["100vh", "100vh", "full"]} bg={mainBackgroundColor} px={["0px", "8", "8"]} pt={"3"} pb={"4"} >
-                    <Box display={"flex"} fontWeight={"medium"} flexDirection={"column"} fontSize={"sm"} px={"3"} py={"5"} >
-
-                        <Text fontSize={["18px", "24px", "24px"]} fontWeight={"bold"} lineHeight={"28.8px"} textAlign={"center"} >{refund ? "Fundraising Terms And Conditions" : "Fundraising Terms And Conditions"}</Text>
-                        {refund && (
-                            <Box
-                                my={"3"} lineHeight={"22px"}
-                                whiteSpace="pre-wrap"
-                                p={[2, 4, 4]}
-                                borderWidth="1px"
-                                borderRadius="md"
-                                overflowY="auto"
-                                maxH={["77vh"]}
-                                fontSize="sm"
-                            >
-                                {termsAndConditionsNew}
-                            </Box>
-                        )}
-                        {!refund && ( 
-                            <Box
-                                my={"3"} lineHeight={"22px"}
-                                whiteSpace="pre-wrap"
-                                p={[2, 4, 4]}
-                                borderWidth="1px"
-                                borderRadius="md"
-                                overflowY="auto"
-                                maxH={["77vh"]}
-                                fontSize="sm"
-                            >
-                                {termsAndConditions}
-                            </Box> 
-                        )}
-                        <Button onClick={() => setOpen(false)} w={refund ? "full" : ["full", "300px", "300px"]} mx={"auto"} h={"42px"} mt={"3"} borderWidth={"1px"} color={"#5465E0"} borderColor={"#5465E0"} rounded={"8px"} bgColor={"white"} _hover={{ backgroundColor: "white" }} >
-                            Done
-                        </Button>
-                    </Box>
-                </Box>
-            </ModalLayout>
         </Flex>)
     );
 }

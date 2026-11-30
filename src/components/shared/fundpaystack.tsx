@@ -7,7 +7,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react'
 import { usePaystackPayment } from "react-paystack";
-import ModalLayout from './modalLayout';
+import { useModal } from '@/helpers/store/useRootModalStore';
 import LoadingAnimation from './loadingAnimation';
 import { Flex, Text } from '@chakra-ui/react';
 import { SuccessIcon } from '@/svg';
@@ -232,21 +232,25 @@ function Fundpaystack(props: Props) {
         })
     }
 
-    return (
-        <>
-            <ModalLayout size="sm" open={open} close={closeHandler} trigger={true} closeBtn={true} >
-                <LoadingAnimation loading={payStackFundMutation?.isPending} >
-                    <Flex flexDir={"column"} alignItems={"center"} py={"8"} px={"14"} >
-                        <SuccessIcon />
-                        <Text fontSize={["18px", "20px", "24px"]} color={headerTextColor} lineHeight={"44.8px"} fontWeight={"600"} mt={"4"} >{message?.service ? "Booking Successful" : message?.rental ? "Rental Purchase Successful" : message?.product ? "Product Purchase Successful" : message?.donation ? "Donated Successful" : message?.event ? "Ticket Purchase Successful" : "Transaction Successful"}</Text>
-                        <Text fontSize={"12px"} color={bodyTextColor} maxWidth={"351px"} textAlign={"center"} mb={"4"} >{(message?.product || message?.service || message?.rental) ? "Thank you!" : message?.donation ? `Thank you! Your generous donation makes a real difference. We’re so grateful for your support!` : message?.event ? `Congratulations! you can also find your ticket on the Chasescroll app, on the details page click on the view ticket button.` : "Congratulations! Transaction was successfull"}</Text>
+    useModal({
+        size: "sm",
+        open,
+        close: closeHandler,
+        closeBtn: true,
+        children: (
+            <LoadingAnimation loading={payStackFundMutation?.isPending} >
+                <Flex flexDir={"column"} alignItems={"center"} py={"8"} px={"14"} >
+                    <SuccessIcon />
+                    <Text fontSize={["18px", "20px", "24px"]} color={headerTextColor} lineHeight={"44.8px"} fontWeight={"600"} mt={"4"} >{message?.service ? "Booking Successful" : message?.rental ? "Rental Purchase Successful" : message?.product ? "Product Purchase Successful" : message?.donation ? "Donated Successful" : message?.event ? "Ticket Purchase Successful" : "Transaction Successful"}</Text>
+                    <Text fontSize={"12px"} color={bodyTextColor} maxWidth={"351px"} textAlign={"center"} mb={"4"} >{(message?.product || message?.service || message?.rental) ? "Thank you!" : message?.donation ? `Thank you! Your generous donation makes a real difference. We’re so grateful for your support!` : message?.event ? `Congratulations! you can also find your ticket on the Chasescroll app, on the details page click on the view ticket button.` : "Congratulations! Transaction was successfull"}</Text>
 
-                        <CustomButton onClick={() => clickHandler()} color={primaryColor} text={'Close'} w={"full"} backgroundColor={"#F7F8FE"} />
-                    </Flex>
-                </LoadingAnimation>
-            </ModalLayout>
-        </>
-    )
+                    <CustomButton onClick={() => clickHandler()} color={primaryColor} text={'Close'} w={"full"} backgroundColor={"#F7F8FE"} />
+                </Flex>
+            </LoadingAnimation>
+        ),
+    })
+
+    return null
 }
 
 export default Fundpaystack

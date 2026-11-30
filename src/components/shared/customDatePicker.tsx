@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs, { Dayjs } from 'dayjs';
-import ModalLayout from "./modalLayout";
+import { useModal } from "@/helpers/store/useRootModalStore";
 import CustomButton from "./customButton";
 import { dateFormat, dateFormatDashboad, dateTimeFormat, timeFormat } from "@/helpers/utils/dateFormat";
 import { CalendarIcon } from "@/svg";
@@ -111,166 +111,155 @@ export default function CustomDatePicker(
         }
     }, [])
 
+    useModal({
+        open,
+        width: "fit",
+        close: () => setOpen(false),
+        children: (
+            <LocalizationProvider dateAdapter={AdapterDayjs}>
+                <Flex pos={"relative"} zIndex={"50"} flexDir={"column"} w={"full"} pb={"2"} >
+                    <Flex w={"full"} >
+                        <Flex borderBottomWidth={"1px"} >
+                            <DateCalendar
+                                minDate={start ? dayjs(start) : dayjs()}
+                                value={dayjs(tempDate)}
+                                onChange={(item) => changeHandler(item)}
+                                reduceAnimations
+                                sx={{
+                                    color: headerTextColor,
+                                    "& .MuiDayCalendar-weekDayLabel": {
+                                        color: headerTextColor,
+                                        fontWeight: "semibold"
+                                    },
+                                    "& .MuiPickersDay-root.Mui-disabled": {
+                                        color: "gray",
+                                        opacity: 1,
+                                    },
+                                    "& .MuiPickersArrowSwitcher-button": {
+                                        color: headerTextColor,
+                                    },
+                                    "& .MuiPickersArrowSwitcher-button:disabled": {
+                                        color: "gray",
+                                        opacity: 1,
+                                    },
+                                    "&.Mui-disabled": {
+                                        color: "red",
+                                    },
+                                    "& .MuiPickersCalendarHeader-switchViewIcon": {
+                                        color: headerTextColor,
+                                        fontSize: "1.5rem"
+                                    },
+                                }}
+                                slotProps={{
+                                    switchViewButton: {
+                                        sx: {
+                                            "& .MuiPickersCalendarHeader-switchViewButton": {
+                                                pointerEvents: "auto",
+                                            },
+                                        },
+                                    },
+                                    day: {
+                                        sx: {
+                                            color: headerTextColor,
+                                            "&.Mui-selected": {
+                                                color: "white",
+                                            },
+                                            "&.Mui-disabled": {
+                                                color: "red",
+                                            },
+                                        },
+                                    },
+                                    monthButton: {
+                                        sx: {
+                                            color: headerTextColor,
+                                            "&.Mui-selected": {
+                                                color: "white",
+                                            },
+                                        },
+                                    },
+                                    yearButton: {
+                                        sx: {
+                                            color: headerTextColor,
+                                            "&.Mui-selected": {
+                                                color: "white",
+                                            },
+                                        },
+                                    },
+                                }}
+                            />
+                        </Flex>
+                        <Flex h={"full"} display={["none", "none", "flex"]}  >
+                            <MultiSectionDigitalClock
+                                value={dayjs(tempDate)}
+                                onChange={(item) => changeHandler(item)}
+                                sx={{
+                                    height: 400,
+                                    "& .MuiMultiSectionDigitalClockSection-root": {
+                                        maxHeight: 400,
+                                    },
+                                    "&& .MuiMultiSectionDigitalClockSection-root:last-of-type": {
+                                        maxHeight: "none",
+                                        height: "auto",
+                                        overflowY: "visible",
+                                    },
+                                    "&& .MuiMultiSectionDigitalClockSection-root:last-of-type ul": {
+                                        maxHeight: "none",
+                                        overflow: "visible",
+                                    },
+                                }}
+                            />
+                        </Flex>
+                    </Flex>
+                    <Flex w={"full"} justifyContent={"end"} pt={"2"} pr={"2"} >
+                        <CustomButton onClick={() => setOpen(false)} fontSize={"xs"} px={"4"} height={"35px"} width={"fit-content"} borderRadius={"full"} text={"Done"} />
+                    </Flex>
+                </Flex>
+            </LocalizationProvider>
+        ),
+    })
+
+    useModal({
+        open: time,
+        width: "fit",
+        close: () => setTime(false),
+        children: (
+            <LocalizationProvider dateAdapter={AdapterDayjs}>
+                <Flex flexDir={"column"} w={"full"} pb={"2"} >
+                    <Flex w={"full"} >
+                        <Flex h={"full"} >
+                            <MultiSectionDigitalClock
+                                value={dayjs(tempDate)}
+                                onChange={(item) => changeHandler(item)}
+                                sx={{
+                                    height: 400,
+                                    "& .MuiMultiSectionDigitalClockSection-root": {
+                                        maxHeight: 400,
+                                    },
+                                    "&& .MuiMultiSectionDigitalClockSection-root:last-of-type": {
+                                        maxHeight: "none",
+                                        height: "auto",
+                                        overflowY: "visible",
+                                    },
+                                    "&& .MuiMultiSectionDigitalClockSection-root:last-of-type ul": {
+                                        maxHeight: "none",
+                                        overflow: "visible",
+                                    },
+                                }}
+                            />
+                        </Flex>
+                    </Flex>
+                    <Flex w={"full"} justifyContent={"end"} pt={"2"} pr={"2"} >
+                        <CustomButton onClick={() => setTime(false)} fontSize={"xs"} px={"4"} height={"35px"} width={"fit-content"} borderRadius={"full"} text={"Done"} />
+                    </Flex>
+                </Flex>
+            </LocalizationProvider>
+        ),
+    })
+
     return (
         <Flex pos={"relative"} w={"full"} flexDir={"column"} gap={"0.5"} >
             <Text fontSize={"14px"} fontWeight={"medium"} >{label?.replace("*", "")}<span style={{ color: "red", fontSize: "16px" }} >{label?.includes("*") ? "*" : ""}</span></Text>
             <Flex flexDir={"column"} color={headerTextColor} gap={"1"} rounded={"full"} >
-                <Flex pos={"relative"} zIndex={"30"} >
-                    <LocalizationProvider dateAdapter={AdapterDayjs}>
-                        <ModalLayout open={open} width="fit" close={() => setOpen(false)} trigger >
-                            <Flex pos={"relative"} zIndex={"50"} flexDir={"column"} w={"full"} pb={"2"} >
-                                <Flex w={"full"} >
-                                    <Flex borderBottomWidth={"1px"} >
-                                        <DateCalendar
-                                            minDate={start ? dayjs(start) : dayjs()}
-                                            value={dayjs(tempDate)}
-                                            onChange={(item) => changeHandler(item)} // ✅ optional: start with year view
-                                            reduceAnimations
-                                            sx={{
-                                                color: headerTextColor,
-                                                "& .MuiDayCalendar-weekDayLabel": {
-                                                    color: headerTextColor,       // weekday header text color
-                                                    fontWeight: "semibold"
-                                                },
-                                                // disabled days
-                                                "& .MuiPickersDay-root.Mui-disabled": {
-                                                    color: "gray", // custom disabled text color
-                                                    opacity: 1,    // override default faded look
-                                                },
-                                                "& .MuiPickersArrowSwitcher-button": {
-                                                    color: headerTextColor, // changes the arrow icon color
-                                                },
-                                                "& .MuiPickersArrowSwitcher-button:disabled": {
-                                                    color: "gray", // custom disabled text color
-                                                    opacity: 1,    // override default faded look
-                                                },
-                                                "&.Mui-disabled": {
-                                                    color: "red", // disabled day text color
-                                                },
-                                                // optional: hover effect
-                                                // "& .MuiPickersArrowSwitcher-button:hover": {
-                                                //     backgroundColor: headerTextColor,
-                                                // },
-                                                "& .MuiPickersCalendarHeader-switchViewIcon": {
-                                                    color: headerTextColor,   // your custom color
-                                                    fontSize: "1.5rem" // optional: resize
-                                                },
-                                            }}                // ✅ smoother on mobile
-                                            slotProps={{
-                                                switchViewButton: {
-                                                    // ✅ make sure header (year/month) is clickable
-                                                    sx: {
-                                                        "& .MuiPickersCalendarHeader-switchViewButton": {
-                                                            pointerEvents: "auto",
-                                                        },
-                                                    },
-                                                },
-
-                                                day: {
-                                                    sx: {
-                                                        color: headerTextColor, // change default day text color
-                                                        "&.Mui-selected": {
-                                                            color: "white", // selected day text color
-                                                        },
-                                                        "&.Mui-disabled": {
-                                                            color: "red", // disabled day text color
-                                                        },
-                                                        // "&:hover": {
-                                                        //   backgroundColor: "rgba(0,0,255,0.1)",
-                                                        // },
-                                                    },
-                                                },
-                                                monthButton: {
-                                                    sx: {
-                                                        color: headerTextColor,
-                                                        "&.Mui-selected": {
-                                                            color: "white",
-                                                        },
-                                                    },
-                                                },
-                                                yearButton: {
-                                                    sx: {
-                                                        color: headerTextColor,
-                                                        "&.Mui-selected": {
-                                                            color: "white",
-                                                        },
-                                                    },
-                                                },
-                                            }}
-                                        />
-                                    </Flex>
-                                    <Flex h={"full"} display={["none", "none", "flex"]}  >
-                                        <MultiSectionDigitalClock
-                                            value={dayjs(tempDate)}
-                                            onChange={(item) => changeHandler(item)} // ✅ optional: start with year view
-
-                                            sx={{
-                                                height: 400,
-                                                "& .MuiMultiSectionDigitalClockSection-root": {
-                                                    maxHeight: 400, // keep scroll for hours/minutes
-                                                },
-
-                                                // ⬇️ AM/PM column (last section): no scroll
-                                                "&& .MuiMultiSectionDigitalClockSection-root:last-of-type": {
-                                                    maxHeight: "none",
-                                                    height: "auto",
-                                                    overflowY: "visible",
-                                                },
-
-                                                // (defensive) some versions put overflow on the inner list
-                                                "&& .MuiMultiSectionDigitalClockSection-root:last-of-type ul": {
-                                                    maxHeight: "none",
-                                                    overflow: "visible",
-                                                },
-                                            }}
-
-                                        />
-                                    </Flex>
-                                </Flex>
-                                <Flex w={"full"} justifyContent={"end"} pt={"2"} pr={"2"} >
-                                    <CustomButton onClick={() => setOpen(false)} fontSize={"xs"} px={"4"} height={"35px"} width={"fit-content"} borderRadius={"full"} text={"Done"} />
-                                </Flex>
-                            </Flex>
-                        </ModalLayout>
-
-                        <ModalLayout open={time} width="fit" close={() => setTime(false)} trigger >
-                            <Flex flexDir={"column"} w={"full"} pb={"2"} >
-                                <Flex w={"full"} >
-                                    <Flex h={"full"} >
-                                        <MultiSectionDigitalClock
-                                            value={dayjs(tempDate)}
-                                            onChange={(item) => changeHandler(item)} // ✅ optional: start with year view 
-                                            // ampmInClock
-                                            sx={{
-                                                height: 400,
-                                                "& .MuiMultiSectionDigitalClockSection-root": {
-                                                    maxHeight: 400, // keep scroll for hours/minutes
-                                                },
-
-                                                // ⬇️ AM/PM column (last section): no scroll
-                                                "&& .MuiMultiSectionDigitalClockSection-root:last-of-type": {
-                                                    maxHeight: "none",
-                                                    height: "auto",
-                                                    overflowY: "visible",
-                                                },
-
-                                                // (defensive) some versions put overflow on the inner list
-                                                "&& .MuiMultiSectionDigitalClockSection-root:last-of-type ul": {
-                                                    maxHeight: "none",
-                                                    overflow: "visible",
-                                                },
-                                            }}
-
-                                        />
-                                    </Flex>
-                                </Flex>
-                                <Flex w={"full"} justifyContent={"end"} pt={"2"} pr={"2"} >
-                                    <CustomButton onClick={() => setTime(false)} fontSize={"xs"} px={"4"} height={"35px"} width={"fit-content"} borderRadius={"full"} text={"Done"} />
-                                </Flex>
-                            </Flex>
-                        </ModalLayout>
-                    </LocalizationProvider>
-                </Flex>
                 <Flex rounded={"full"} display={["none", "none", "flex"]} cursor={"pointer"} onClick={() => setOpen(true)} borderWidth={"1px"} justifyContent={"space-between"} alignItems={"center"} px={"3"} fontSize={"14px"} h={"45px"} >
                     {!value ? "Select Date And Time" : dateTimeFormat(value)}
                     <CalendarIcon />

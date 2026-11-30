@@ -5,7 +5,8 @@ import { FiAlertCircle } from "react-icons/fi";
 import useCustomTheme from "@/hooks/useTheme";
 import { DashboardEditIcon, DashboardOrganizerIcon, DashboardScannerIcon } from '@/svg';
 import PrBtn from '../prcomponent/prBtn';
-import { CustomButton, ModalLayout } from '../shared';
+import { CustomButton } from '../shared';
+import { useModal } from '@/helpers/store/useRootModalStore';
 import { IEventType } from '@/helpers/models/event';
 import Scanner from './scanner';
 import { DASHBOARDPAGE_URL } from '@/helpers/services/urls';
@@ -55,6 +56,24 @@ function OrganizeBtn(props: IEventType) {
         window.location.href = `${DASHBOARDPAGE_URL}/dashboard/settings/event-dashboard/${id}?token=${token}&theme=${theme}`;
     } 
 
+    useModal({
+        open,
+        size: "sm",
+        close: () => setOpen(false),
+        children: (
+            <Box px={"4"} pt={"5"} pb={"5"} >
+                <Flex color={"brand.chasescrollRed"} width={"full"} pb={"4"} justifyContent={"center"} >
+                    <FiAlertCircle size={"60px"} />
+                </Flex>
+                <Text fontWeight={"medium"} textAlign={"center"} >{`You can only edit the IMAGE, DATE, TIME, LOCATION and INCREASE NUMBER OF AVAILABLE TICKETS for this event. You already have existing attendees for this event.`}</Text>
+                <Flex w={"full"} gap={"4"} mt={"6"} justifyContent={"center"} >
+                    <CustomButton onClick={() => setOpen(false)} backgroundColor={"red"} width={"45%"} text='Cancel' />
+                    <CustomButton onClick={() => router.push(`/product/create/events/edit?id=${props?.id}`)} text='Continue' width={"45%"} />
+                </Flex>
+            </Box>
+        ),
+    })
+
     return (
         <Box w={"full"} >
             <Flex rounded={"12px"} bgColor={mainBackgroundColor} maxW={["350px"]} w={"full"} flexDir={"column"} borderWidth={"1px"} borderColor={borderColor} >
@@ -76,18 +95,6 @@ function OrganizeBtn(props: IEventType) {
                     </Button>
                 </Flex>
             </Flex>
-            <ModalLayout open={open} size="sm" trigger={true} >
-                <Box px={"4"} pt={"5"} pb={"5"} >
-                    <Flex color={"brand.chasescrollRed"} width={"full"} pb={"4"} justifyContent={"center"} >
-                        <FiAlertCircle size={"60px"} />
-                    </Flex>
-                    <Text fontWeight={"medium"} textAlign={"center"} >{`You can only edit the IMAGE, DATE, TIME, LOCATION and INCREASE NUMBER OF AVAILABLE TICKETS for this event. You already have existing attendees for this event.`}</Text>
-                    <Flex w={"full"} gap={"4"} mt={"6"} justifyContent={"center"} >
-                        <CustomButton onClick={() => setOpen(false)} backgroundColor={"red"} width={"45%"} text='Cancel' />
-                        <CustomButton onClick={() => router.push(`/product/create/events/edit?id=${props?.id}`)} text='Continue' width={"45%"} />
-                    </Flex>
-                </Box>
-            </ModalLayout>
             <Scanner isOpen={showScanner} eventID={props?.id} startDate={startDate} endDate={endDate} onClose={() => setShowScanner(false)} />
         </Box>
     )

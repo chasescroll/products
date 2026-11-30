@@ -1,4 +1,5 @@
-import { CommunityCard, CustomButton, LoadingAnimation, ModalLayout } from "@/components/shared";
+import { CommunityCard, CustomButton, LoadingAnimation } from "@/components/shared";
+import { useModal } from "@/helpers/store/useRootModalStore";
 import { ICommunity } from "@/helpers/models/community";
 import { useDetails } from "@/helpers/store/useUserDetails";
 import useInfiniteScroller from "@/hooks/infiniteScrollerComponent";
@@ -38,13 +39,14 @@ export default function FunnelBtn(
     } 
 
 
-    return (
-        <Flex>
-            <Flex cursor={"pointer"} onClick={() => setOpen(true)} fontWeight={"medium"} fontSize={"14px"} alignItems={"center"} color={primaryColor} width={"fit-content"} gap={"1"} >
-                <OpenFolderIcon size="16px" />
-                Select community funnel
-            </Flex>
-            <ModalLayout open={open} size="xs" title="Communities" closeBtn={true} trigger={true} close={() => setOpen(false)} >
+    useModal({
+        open,
+        size: "xs",
+        title: "Communities",
+        closeBtn: true,
+        close: () => setOpen(false),
+        children: (
+            <>
                 {tab === 0 && (
                     <Flex width={"full"} flexDir={"column"} px={"4"} >  
                         <CustomButton onClick={() => setTab(1)} text={"Add community"} width={"130px"} fontSize={"14px"} ml={"auto"} mt={"6"} borderRadius={"full"} />
@@ -71,7 +73,16 @@ export default function FunnelBtn(
                         </Flex>
                     </Flex>
                 )}
-            </ModalLayout>
+            </>
+        ),
+    })
+
+    return (
+        <Flex>
+            <Flex cursor={"pointer"} onClick={() => setOpen(true)} fontWeight={"medium"} fontSize={"14px"} alignItems={"center"} color={primaryColor} width={"fit-content"} gap={"1"} >
+                <OpenFolderIcon size="16px" />
+                Select community funnel
+            </Flex>
         </Flex>
     )
 }

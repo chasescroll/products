@@ -1,7 +1,7 @@
 "use client"
 
 import { MapView } from "@/components/map_component"
-import { ModalLayout } from "@/components/shared"
+import { useModal } from "@/helpers/store/useRootModalStore"
 import { useMapModal } from "@/helpers/store/useMapModal"
 import { textLimit } from "@/helpers/utils/textlimit"
 import useCustomTheme from "@/hooks/useTheme"
@@ -44,15 +44,22 @@ export default function SelectMapLocation(
         setValue("location.placeIds", item) 
     }  
 
+    useModal({
+        size: "lg",
+        open,
+        closeBtn: true,
+        close: () => setOpen(false),
+        children: (
+            <MapView setState={selectState} setAddress={selectAddress} marker={marker} setMarker={selectLocation} zoom={15} latlng={latlng} height={'50vh'} />
+        ),
+    })
+
     return (
         <Flex flexDir={"column"} gap={"0.5"} >
             <Text fontSize={"14px"} >Enter Address</Text>
             <Button onClick={() => setOpen(true)} w={"full"} minH={"45px"} color={headerTextColor} textAlign={"left"} display={"flex"} justifyContent={"start"} px={"3"} borderColor={borderColor} borderWidth={"1px"} bgColor={mainBackgroundColor} rounded={"full"} >
                 {value ?  textLimit(value, 30) : "Select Location"}
             </Button>
-            <ModalLayout size="lg" open={open} trigger={true} closeBtn={true} close={()=> setOpen(false)} >
-                <MapView setState={selectState} setAddress={selectAddress} marker={marker} setMarker={selectLocation} zoom={15} latlng={latlng} height={'50vh'} />
-            </ModalLayout>
         </Flex>
     )
 }

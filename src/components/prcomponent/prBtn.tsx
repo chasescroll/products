@@ -8,7 +8,8 @@ import usePr from '@/hooks/usePr'
 import { IoIosArrowBack } from 'react-icons/io'
 import { IPinned } from '@/helpers/models/product'
 import { ITag } from '@/helpers/models/pr'
-import { CustomButton, ModalLayout } from '../shared'
+import { CustomButton } from '../shared'
+import { useModal } from '@/helpers/store/useRootModalStore'
 import ListDonation from './donationcomponents/listDonation'
 import ListProduct from './productcomponents/listProduct'
 import { IEventType } from '@/helpers/models/event'
@@ -85,6 +86,192 @@ export default function PrBtn({ data, donation, product }: { data: IEventType, d
         window.location.href = `${DASHBOARDPAGE_URL}/dashboard/settings/event-dashboard/${data?.id}?token=${token}&theme=${theme}`;
     } 
 
+    useModal({
+        open,
+        closeBtn: true,
+        close: () => setOpen(false),
+        size: "md",
+        children: (
+            <Flex flexDir={"column"} gap={"4"} w={"full"} px={"4"} mb={"4"} >
+                <Flex gap={"2"} alignItems={"center"} pt={"4"} >
+                    {tab && (
+                        <Flex onClick={() => setTab(false)} >
+                            <IoIosArrowBack size={"20px"} />
+                        </Flex>
+                    )}
+                    <Text fontWeight={"500"}  >My support center</Text>
+                </Flex>
+                {!tab && (
+                    <Flex bgColor={secondaryBackgroundColor} w={"full"} flexDir={"column"} rounded={"16px"} >
+                        <Flex w={"full"} flexDirection={"column"} >
+                            <Flex w={"full"} justifyContent={"space-between"} borderBottomWidth={data?.isOrganizer ? "1px" : "0px"} h={"50px"} px={"3"} alignItems={"center"} >
+                                <Text fontSize={"14px"} >Request PR Service</Text>
+                                <Flex gap={"2"} alignItems={"center"} >
+                                    {data?.affiliates?.length > 0 && (
+                                        <CustomButton backgroundColor={"red"} disable={updateEvent?.isPending} isLoading={updateEvent?.isPending} onClick={() => updatePrPercent(true)} width={"80px"} height={"30px"} fontSize={"12px"} text={"Stop Pr"} rounded={"full"} />
+                                    )}
+                                </Flex>
+                                {!data?.isOrganizer && (
+                                    <CustomButton isLoading={createPr?.isPending} disable={createPr?.isPending} onClick={clickHander} width={"80px"} height={"30px"} fontSize={"12px"} text={"Join"} rounded={"full"} />
+                                )}
+                            </Flex>
+                            {prCheck && (
+                                <Flex justifyContent={["space-between"]} alignItems={"center"} h={"50px"} px={"4"} borderBottomWidth={data?.isOrganizer ? "1px" : "0px"} gap={"3"} >
+                                    <Flex alignItems={"center"} gap={"1"} >
+                                        <Input w={"50px"} type="number" fontSize={"14px"} px={"2"} value={percent} onChange={(e) => changeHandler(e.target.value + "")} height={"35px"} />
+                                        <Text fontWeight={"800"} >%</Text>
+                                    </Flex>
+                                    <CustomButton width={"100px"} isLoading={updateEvent?.isPending} disable={updateEvent?.isPending} onClick={() => updatePrPercent(false)} text={"Update"} fontSize={"12px"} height={"35px"} />
+                                </Flex>
+                            )}
+                        </Flex>
+                        {data?.isOrganizer && (
+                            <Flex flexDirection={"column"} >
+                                <Flex w={"full"} cursor={"pointer"} onClick={() => { setTab(true), setIndex(1) }} justifyContent={"space-between"} borderBottomWidth={"1px"} h={"50px"} px={"3"} alignItems={"center"} >
+                                    <Text fontSize={["10px", "14px", "14px"]}  >Add fundraising </Text>
+                                </Flex>
+                                <Flex w={"full"} cursor={"pointer"} onClick={() => { setTab(true), setIndex(2) }} justifyContent={"space-between"} borderBottomWidth={"1px"} h={"50px"} px={"3"} alignItems={"center"} >
+                                    <Text fontSize={["10px", "14px", "14px"]}  >Add kiosk</Text>
+                                </Flex>
+                                <Flex w={"full"} cursor={"pointer"} onClick={() => { setTab(true), setIndex(4) }} justifyContent={"space-between"} borderBottomWidth={"1px"} h={"50px"} px={"3"} alignItems={"center"} >
+                                    <Text fontSize={["10px", "14px", "14px"]}  >Request Service - Photographer, makeup Artist...</Text>
+                                </Flex>
+                                <Flex w={"full"} cursor={"pointer"} onClick={() => { setTab(true), setIndex(3) }} justifyContent={"space-between"} h={"50px"} px={"3"} alignItems={"center"} >
+                                    <Text fontSize={["10px", "14px", "14px"]}  >Rent an item(s)</Text>
+                                </Flex>
+                            </Flex>
+                        )}
+                    </Flex>
+                )}
+                {tab && (
+                    <Flex w={"full"} gap={"4"} pos={"relative"} flexDir={"column"} >
+                        <Flex p={"4px"} h={"45px"} rounded={"full"} w={"full"} bgColor={secondaryBackgroundColor} >
+                            <Flex w={"full"} cursor={"pointer"} fontSize={"12px"} fontWeight={"500"} rounded={"full"} h={"full"} justifyContent={"center"} alignItems={"center"} bgColor={index !== 1 ? "transparent" : mainBackgroundColor} onClick={() => setIndex(1)} >
+                                My Fundraising
+                            </Flex>
+                            <Flex w={"full"} cursor={"pointer"} fontSize={"12px"} fontWeight={"500"} rounded={"full"} h={"full"} justifyContent={"center"} alignItems={"center"} bgColor={index !== 2 ? "transparent" : mainBackgroundColor} onClick={() => setIndex(2)} >
+                                Add Kiosk
+                            </Flex>
+                            <Flex w={"full"} cursor={"pointer"} fontSize={"12px"} fontWeight={"500"} rounded={"full"} h={"full"} justifyContent={"center"} alignItems={"center"} bgColor={index !== 4 ? "transparent" : mainBackgroundColor} onClick={() => setIndex(4)} >
+                                Services
+                            </Flex>
+                            <Flex w={"full"} cursor={"pointer"} fontSize={"12px"} fontWeight={"500"} rounded={"full"} h={"full"} justifyContent={"center"} alignItems={"center"} bgColor={index !== 3 ? "transparent" : mainBackgroundColor} onClick={() => setIndex(3)} >
+                                Rental
+                            </Flex>
+                        </Flex>
+                        <Flex w={"full"} pb={"4"} gap={"4"} bgColor={(index === 1 || index === 2) ? "transparent" : "transparent"} rounded={"16px"} flexDir={"column"} >
+                            {index === 1 && (
+                                <ListDonation setOpen={setOpen} item={data} setSelectInitialDonation={setSelectDonationInitial} initialDonation={selectDonationInitial} selectDonation={selectDonation} setSelectDonation={setSelectDonation} />
+                            )}
+                            {index === 2 && (
+                                <ListProduct setOpen={setOpen} setTab={setTab} selectProduct={selectProduct} setSelectProduct={setSelectProduct} data={data} />
+                            )}
+                            {index === 3 && (
+                                <ListRental data={data} setOpen={setOpen} />
+                            )}
+                            {index === 4 && (
+                                <ListService data={data} setOpen={setOpen} />
+                            )}
+                        </Flex>
+                    </Flex>
+                )}
+            </Flex>
+        ),
+    })
+
+    useModal({
+        open,
+        closeBtn: true,
+        close: () => setOpen(false),
+        size: "md",
+        children: (
+            <Flex flexDir={"column"} gap={"4"} w={"full"} px={"4"} mb={"4"} >
+                <Flex gap={"2"} alignItems={"center"} pt={"4"} >
+                    {tab && (
+                        <Flex onClick={() => setTab(false)} >
+                            <IoIosArrowBack size={"20px"} />
+                        </Flex>
+                    )}
+                    <Text fontWeight={"500"}  >My support center</Text>
+                </Flex>
+                {!tab && (
+                    <Flex bgColor={secondaryBackgroundColor} w={"full"} flexDir={"column"} rounded={"16px"} >
+                        <Flex w={"full"} flexDirection={"column"} >
+                            <Flex w={"full"} justifyContent={"space-between"} borderBottomWidth={data?.isOrganizer ? "1px" : "0px"} h={"50px"} px={"3"} alignItems={"center"} >
+                                <Text fontSize={"14px"} >Request PR Service</Text>
+                                <Flex gap={"2"} alignItems={"center"} >
+                                    {data?.affiliates?.length > 0 && (
+                                        <CustomButton backgroundColor={"red"} disable={updateEvent?.isPending} isLoading={updateEvent?.isPending} onClick={() => updatePrPercent(true)} width={"80px"} height={"30px"} fontSize={"12px"} text={"Stop Pr"} rounded={"full"} />
+                                    )}
+                                </Flex>
+                                {!data?.isOrganizer && (
+                                    <CustomButton isLoading={createPr?.isPending} disable={createPr?.isPending} onClick={clickHander} width={"80px"} height={"30px"} fontSize={"12px"} text={"Join"} rounded={"full"} />
+                                )}
+                            </Flex>
+                            {prCheck && (
+                                <Flex justifyContent={["space-between"]} alignItems={"center"} h={"50px"} px={"4"} borderBottomWidth={data?.isOrganizer ? "1px" : "0px"} gap={"3"} >
+                                    <Flex alignItems={"center"} gap={"1"} >
+                                        <Input w={"50px"} type="number" fontSize={"14px"} px={"2"} value={percent} onChange={(e) => changeHandler(e.target.value + "")} height={"35px"} />
+                                        <Text fontWeight={"800"} >%</Text>
+                                    </Flex>
+                                    <CustomButton width={"100px"} isLoading={updateEvent?.isPending} disable={updateEvent?.isPending} onClick={() => updatePrPercent(false)} text={"Update"} fontSize={"12px"} height={"35px"} />
+                                </Flex>
+                            )}
+                        </Flex>
+                        {data?.isOrganizer && (
+                            <Flex flexDirection={"column"} >
+                                <Flex w={"full"} cursor={"pointer"} onClick={() => { setTab(true), setIndex(1) }} justifyContent={"space-between"} borderBottomWidth={"1px"} h={"50px"} px={"3"} alignItems={"center"} >
+                                    <Text fontSize={["10px", "14px", "14px"]}  >Add fundraising </Text>
+                                </Flex>
+                                <Flex w={"full"} cursor={"pointer"} onClick={() => { setTab(true), setIndex(2) }} justifyContent={"space-between"} borderBottomWidth={"1px"} h={"50px"} px={"3"} alignItems={"center"} >
+                                    <Text fontSize={["10px", "14px", "14px"]}  >Add kiosk</Text>
+                                </Flex>
+                                <Flex w={"full"} cursor={"pointer"} onClick={() => { setTab(true), setIndex(4) }} justifyContent={"space-between"} borderBottomWidth={"1px"} h={"50px"} px={"3"} alignItems={"center"} >
+                                    <Text fontSize={["10px", "14px", "14px"]}  >Request Service - Photographer, makeup Artist...</Text>
+                                </Flex>
+                                <Flex w={"full"} cursor={"pointer"} onClick={() => { setTab(true), setIndex(3) }} justifyContent={"space-between"} h={"50px"} px={"3"} alignItems={"center"} >
+                                    <Text fontSize={["10px", "14px", "14px"]}  >Rent an item(s)</Text>
+                                </Flex>
+                            </Flex>
+                        )}
+                    </Flex>
+                )}
+                {tab && (
+                    <Flex w={"full"} gap={"4"} pos={"relative"} flexDir={"column"} >
+                        <Flex p={"4px"} h={"45px"} rounded={"full"} w={"full"} bgColor={secondaryBackgroundColor} >
+                            <Flex w={"full"} cursor={"pointer"} fontSize={"12px"} fontWeight={"500"} rounded={"full"} h={"full"} justifyContent={"center"} alignItems={"center"} bgColor={index !== 1 ? "transparent" : mainBackgroundColor} onClick={() => setIndex(1)} >
+                                My Fundraising
+                            </Flex>
+                            <Flex w={"full"} cursor={"pointer"} fontSize={"12px"} fontWeight={"500"} rounded={"full"} h={"full"} justifyContent={"center"} alignItems={"center"} bgColor={index !== 2 ? "transparent" : mainBackgroundColor} onClick={() => setIndex(2)} >
+                                Add Kiosk
+                            </Flex>
+                            <Flex w={"full"} cursor={"pointer"} fontSize={"12px"} fontWeight={"500"} rounded={"full"} h={"full"} justifyContent={"center"} alignItems={"center"} bgColor={index !== 4 ? "transparent" : mainBackgroundColor} onClick={() => setIndex(4)} >
+                                Services
+                            </Flex>
+                            <Flex w={"full"} cursor={"pointer"} fontSize={"12px"} fontWeight={"500"} rounded={"full"} h={"full"} justifyContent={"center"} alignItems={"center"} bgColor={index !== 3 ? "transparent" : mainBackgroundColor} onClick={() => setIndex(3)} >
+                                Rental
+                            </Flex>
+                        </Flex>
+                        <Flex w={"full"} pb={"4"} gap={"4"} bgColor={(index === 1 || index === 2) ? "transparent" : "transparent"} rounded={"16px"} flexDir={"column"} >
+                            {index === 1 && (
+                                <ListDonation setOpen={setOpen} item={data} setSelectInitialDonation={setSelectDonationInitial} initialDonation={selectDonationInitial} selectDonation={selectDonation} setSelectDonation={setSelectDonation} />
+                            )}
+                            {index === 2 && (
+                                <ListProduct setOpen={setOpen} setTab={setTab} selectProduct={selectProduct} setSelectProduct={setSelectProduct} data={data} />
+                            )}
+                            {index === 3 && (
+                                <ListRental data={data} setOpen={setOpen} />
+                            )}
+                            {index === 4 && (
+                                <ListService data={data} setOpen={setOpen} />
+                            )}
+                        </Flex>
+                    </Flex>
+                )}
+            </Flex>
+        ),
+    })
+
     return (
         <>
             {(data?.isOrganizer && !donation && !product) && (
@@ -144,93 +331,6 @@ export default function PrBtn({ data, donation, product }: { data: IEventType, d
 
                 </Flex>
             )}
-            <ModalLayout open={open} trigger={true} closeBtn={true} close={() => setOpen(false)} size={"md"} >
-                <Flex flexDir={"column"} gap={"4"} w={"full"} px={"4"} mb={"4"} >
-                    <Flex gap={"2"} alignItems={"center"} pt={"4"} >
-                        {tab && (
-                            <Flex onClick={() => setTab(false)} >
-                                <IoIosArrowBack size={"20px"} />
-                            </Flex>
-                        )}
-                        <Text fontWeight={"500"}  >My support center</Text>
-                    </Flex>
-                    {!tab && (
-                        <Flex bgColor={secondaryBackgroundColor} w={"full"} flexDir={"column"} rounded={"16px"} >
-                            <Flex w={"full"} flexDirection={"column"} >
-                                <Flex w={"full"} justifyContent={"space-between"} borderBottomWidth={data?.isOrganizer ? "1px" : "0px"} h={"50px"} px={"3"} alignItems={"center"} >
-                                    <Text fontSize={"14px"} >Request PR Service</Text>
-                                    <Flex gap={"2"} alignItems={"center"} >
-                                        {data?.affiliates?.length > 0 && (
-                                            <CustomButton backgroundColor={"red"} disable={updateEvent?.isPending} isLoading={updateEvent?.isPending} onClick={() => updatePrPercent(true)} width={"80px"} height={"30px"} fontSize={"12px"} text={"Stop Pr"} rounded={"full"} />
-                                        )}
-                                    </Flex>
-                                    {!data?.isOrganizer && (
-                                        <CustomButton isLoading={createPr?.isPending} disable={createPr?.isPending} onClick={clickHander} width={"80px"} height={"30px"} fontSize={"12px"} text={"Join"} rounded={"full"} />
-                                    )}
-                                </Flex>
-                                {prCheck && (
-                                    <Flex justifyContent={["space-between"]} alignItems={"center"} h={"50px"} px={"4"} borderBottomWidth={data?.isOrganizer ? "1px" : "0px"} gap={"3"} >
-                                        <Flex alignItems={"center"} gap={"1"} >
-                                            <Input w={"50px"} type="number" fontSize={"14px"} px={"2"} value={percent} onChange={(e) => changeHandler(e.target.value + "")} height={"35px"} />
-                                            <Text fontWeight={"800"} >%</Text>
-                                        </Flex>
-                                        <CustomButton width={"100px"} isLoading={updateEvent?.isPending} disable={updateEvent?.isPending} onClick={() => updatePrPercent(false)} text={"Update"} fontSize={"12px"} height={"35px"} />
-                                    </Flex>
-                                )}
-                            </Flex>
-                            {data?.isOrganizer && (
-                                <Flex flexDirection={"column"} >
-                                    <Flex w={"full"} cursor={"pointer"} onClick={() => { setTab(true), setIndex(1) }} justifyContent={"space-between"} borderBottomWidth={"1px"} h={"50px"} px={"3"} alignItems={"center"} >
-                                        <Text fontSize={["10px", "14px", "14px"]}  >Add fundraising </Text>
-                                    </Flex>
-                                    <Flex w={"full"} cursor={"pointer"} onClick={() => { setTab(true), setIndex(2) }} justifyContent={"space-between"} borderBottomWidth={"1px"} h={"50px"} px={"3"} alignItems={"center"} >
-                                        <Text fontSize={["10px", "14px", "14px"]}  >Add kiosk</Text>
-                                    </Flex>
-                                    <Flex w={"full"} cursor={"pointer"} onClick={() => { setTab(true), setIndex(4) }} justifyContent={"space-between"} borderBottomWidth={"1px"} h={"50px"} px={"3"} alignItems={"center"} >
-                                        <Text fontSize={["10px", "14px", "14px"]}  >Request Service - Photographer, makeup Artist...</Text>
-                                    </Flex>
-                                    <Flex w={"full"} cursor={"pointer"} onClick={() => { setTab(true), setIndex(3) }} justifyContent={"space-between"} h={"50px"} px={"3"} alignItems={"center"} >
-                                        <Text fontSize={["10px", "14px", "14px"]}  >Rent an item(s)</Text>
-                                    </Flex>
-                                </Flex>
-                            )}
-                        </Flex>
-                    )}
-                    {tab && (
-                        <Flex w={"full"} gap={"4"} pos={"relative"} flexDir={"column"} >
-                            <Flex p={"4px"} h={"45px"} rounded={"full"} w={"full"} bgColor={secondaryBackgroundColor} >
-                                <Flex w={"full"} cursor={"pointer"} fontSize={"12px"} fontWeight={"500"} rounded={"full"} h={"full"} justifyContent={"center"} alignItems={"center"} bgColor={index !== 1 ? "transparent" : mainBackgroundColor} onClick={() => setIndex(1)} >
-                                    My Fundraising
-                                </Flex>
-                                <Flex w={"full"} cursor={"pointer"} fontSize={"12px"} fontWeight={"500"} rounded={"full"} h={"full"} justifyContent={"center"} alignItems={"center"} bgColor={index !== 2 ? "transparent" : mainBackgroundColor} onClick={() => setIndex(2)} >
-                                    Add Kiosk
-                                </Flex>
-                                <Flex w={"full"} cursor={"pointer"} fontSize={"12px"} fontWeight={"500"} rounded={"full"} h={"full"} justifyContent={"center"} alignItems={"center"} bgColor={index !== 4 ? "transparent" : mainBackgroundColor} onClick={() => setIndex(4)} >
-                                    Services
-                                </Flex>
-                                <Flex w={"full"} cursor={"pointer"} fontSize={"12px"} fontWeight={"500"} rounded={"full"} h={"full"} justifyContent={"center"} alignItems={"center"} bgColor={index !== 3 ? "transparent" : mainBackgroundColor} onClick={() => setIndex(3)} >
-                                    Rental
-                                </Flex>
-                            </Flex>
-                            <Flex w={"full"} pb={"4"} gap={"4"} bgColor={(index === 1 || index === 2) ? "transparent" : "transparent"} rounded={"16px"} flexDir={"column"} >
-                                {index === 1 && (
-                                    <ListDonation setOpen={setOpen} item={data} setSelectInitialDonation={setSelectDonationInitial} initialDonation={selectDonationInitial} selectDonation={selectDonation} setSelectDonation={setSelectDonation} />
-                                )}
-                                {index === 2 && (
-                                    <ListProduct setOpen={setOpen} setTab={setTab} selectProduct={selectProduct} setSelectProduct={setSelectProduct} data={data} />
-                                )}
-                                {index === 3 && (
-                                    <ListRental data={data} setOpen={setOpen} />
-                                )}
-                                {index === 4 && (
-                                    <ListService data={data} setOpen={setOpen} />
-                                )}
-                            </Flex>
-                        </Flex>
-                    )}
-                </Flex>
-
-            </ModalLayout>
         </>
     )
 }

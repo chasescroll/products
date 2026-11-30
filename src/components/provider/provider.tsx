@@ -1,5 +1,6 @@
 "use client"
 import { Provider } from '@/components/ui/provider'; 
+import { ModalLayout } from '@/components/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { QueryClient } from '@tanstack/react-query'; 
 
@@ -16,7 +17,8 @@ export default function Providers({
   return (
       <QueryClientProvider client={queryClient}>
         <Provider> 
-          {children} 
+          {children}
+          <ModalLayout />
         </Provider>
       </QueryClientProvider> 
   )
