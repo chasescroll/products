@@ -156,10 +156,11 @@ export function useProductTab() {
     };
 
     const navigateToSubView = (subView: string) => {
+        const resolvedType = subView === "all" || !subView ? undefined : subView;
         if (pathname?.includes("/product/events")) {
             router.push(
                 buildUrl(ROUTES.EVENTS.LIST, {
-                    type: subView || undefined,
+                    type: resolvedType,
                     ...sharedParams,
                 })
             );
@@ -168,7 +169,7 @@ export function useProductTab() {
         if (pathname?.includes("/product/fundraising")) {
             router.push(
                 buildUrl(ROUTES.FUNDRAISING.LIST, {
-                    type: subView || undefined,
+                    type: resolvedType,
                     ...sharedParams,
                 })
             );
@@ -235,7 +236,7 @@ export function useProductTab() {
     const subViewOptions = useMemo(() => {
         if (pathname?.includes("/product/events")) {
             return [
-                { label: "All events", value: "" },
+                { label: "All events", value: "all" },
                 { label: "My events", value: "my_event" },
                 { label: "Saved events", value: "saved_event" },
                 { label: "Past events", value: "past_event" },
@@ -244,7 +245,7 @@ export function useProductTab() {
         }
         if (pathname?.includes("/product/fundraising")) {
             return [
-                { label: "All fundraising", value: "" },
+                { label: "All fundraising", value: "all" },
                 { label: "My fundraising", value: "my_fundraising" },
                 { label: "Past fundraising", value: "past_fundraising" },
             ];
@@ -352,6 +353,7 @@ export function useProductTab() {
         setSearchValue,
         initialFilter,
         setInitialFilter,
+        setSelectedFilter,
         statusFilter,
         setStatusFilter,
         sortBy,

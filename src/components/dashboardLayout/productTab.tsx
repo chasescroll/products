@@ -5,6 +5,7 @@ import { IoSearchOutline } from "react-icons/io5";
 import { FiPlus } from "react-icons/fi";
 import { IoIosArrowBack } from "react-icons/io";
 import {
+    GlassIcon,
     NewEventIcon,
     ServiceIcon,
     RentalIcon,
@@ -45,6 +46,7 @@ export default function ProductTab({ children }: { children: React.ReactNode }) 
         setSearchValue,
         initialFilter,
         setInitialFilter,
+        setSelectedFilter,
         statusFilter,
         setStatusFilter,
         sortBy,
@@ -87,9 +89,16 @@ export default function ProductTab({ children }: { children: React.ReactNode }) 
         },
     ];
 
-    const activeViewValue = isKioskHub ? currentKioskType : type;
+    const activeViewValue = isKioskHub ? currentKioskType : type || "all";
     const activeDarkBg = colorMode === "dark" ? "white" : "#18181B";
     const activeDarkColor = colorMode === "dark" ? "#18181B" : "white";
+    const mobileStatusOptions = statusOptions.map((opt) => ({
+        value: opt.value,
+        label: `${opt.label} (${opt.value === "ALL"
+            ? listSummary.total
+            : listSummary.counts[opt.value] ?? 0
+            })`,
+    }));
 
     if (!showHeader) {
         return (
@@ -133,12 +142,252 @@ export default function ProductTab({ children }: { children: React.ReactNode }) 
                 </Flex>
             )}
 
-            {/* Top Header Row: Title + Subtitle on Left, 5 Category Pills on Right */}
+            {/* Mobile Header & Compact Pill Filters (matches mobile reference design) */}
             <Flex
+                display={["flex", "flex", "none"]}
+                w={"full"}
+                flexDir={"column"}
+                gap={"3.5"}
+            >
+                <Flex
+                    w={"full"}
+                    justifyContent={"center"}
+                    alignItems={"end"}
+                    fontSize={"20px"}
+                    fontWeight={"700"}
+                    color={headerTextColor}
+                >
+                    what are you l
+                    <Flex mb={"1"} mx={"0.5"}>
+                        <GlassIcon size="18" />
+                    </Flex>
+                    king for?
+                </Flex>
+
+                {/* Mobile 5-Tab Pill Bar */}
+                <Flex
+                    w={"full"}
+                    justifyContent={"space-between"}
+                    alignItems={"center"}
+                    bgColor={secondaryBackgroundColor}
+                    p={"5px"}
+                    rounded={"full"}
+                    overflowX={"auto"}
+                    className="hide-scrollbar"
+                    gap={"1"}
+                >
+                    {tabs.map(({ key, label, active }) => (
+                        <Flex
+                            key={key}
+                            onClick={() => navigateToTab(key)}
+                            cursor={"pointer"}
+                            alignItems={"center"}
+                            justifyContent={"center"}
+                            px={"3.5"}
+                            h={"36px"}
+                            rounded={"full"}
+                            bgColor={active ? "#5D70F9" : "transparent"}
+                            color={active ? "white" : headerTextColor}
+                            fontWeight={"600"}
+                            fontSize={"12px"}
+                            whiteSpace={"nowrap"}
+                            flexShrink={0}
+                            transition={"all 0.15s ease"}
+                        >
+                            {label}
+                        </Flex>
+                    ))}
+                </Flex>
+
+                {/* Mobile Full-Width Search Input */}
+                {(!isKioskHub || !isManagementView) && (
+                    <CustomInput
+                        value={isKioskHub ? initialFilter.name : search}
+                        onValueChange={(val) => {
+                            if (isKioskHub) {
+                                setInitialFilter({ name: val });
+                            } else {
+                                setSearchValue(val);
+                            }
+                        }}
+                        onKeyDown={(e) => {
+                            if (isKioskHub && e.key === "Enter") {
+                                handleSearchSubmit();
+                            }
+                        }}
+                        type={"search"}
+                        height={"46px"}
+                        rounded={"full"}
+                        fontSize={"13px"}
+                        icon={<IoSearchOutline size={"18px"} />}
+                        placeholder={
+                            isKioskHub
+                                ? searchPlaceholder
+                                : `Search for ${pathname.includes("event") ? "event" : "fundraising"}`
+                        }
+                    />
+                )}
+
+                {/* Mobile Contextual Filter Dropdown Row */}
+                {!isKioskHub && pathname.includes("event") && (
+                    <Flex w={"full"} gap={"2.5"} alignItems={"center"}>
+                        {!type && (
+                            <Box flex={"1"} minW={"0"}>
+                                <SelectEventType />
+                            </Box>
+                        )}
+                        {!frame && (
+                            <Box flex={"1"} minW={"0"}>
+                                <CustomSelect
+                                    value={activeViewValue}
+                                    onChange={navigateToSubView}
+                                    options={subViewOptions}
+                                    height={"40px"}
+                                    rounded={"12px"}
+                                    bgColor={mainBackgroundColor}
+                                    color={headerTextColor}
+                                    borderColor={borderColor}
+                                />
+                            </Box>
+                        )}
+                    </Flex>
+                )}
+
+                {!isKioskHub && pathname.includes("fundraising") && !frame && (
+                    <Flex w={"full"} gap={"2"} >
+                        <CustomSelect
+                            value={activeViewValue}
+                            onChange={navigateToSubView}
+                            options={subViewOptions}
+                            height={"40px"}
+                            rounded={"12px"}
+                            bgColor={mainBackgroundColor}
+                            color={headerTextColor}
+                            borderColor={borderColor}
+                        />
+                        <Flex w={"full"} >
+                            {(!frame) && (
+                                <CustomButton
+                                    onClick={handlePrimaryCta}
+                                    text={createCtaLabel}
+                                    width={"full"}
+                                    px={"5"}
+                                    height={"40px"}
+                                    fontSize={"13px"}
+                                    borderRadius={"12px"}
+                                    backgroundColor={"#5D70F9"}
+                                    color={"white"}
+                                />)}
+                        </Flex>
+                    </Flex>
+                )}
+
+                {isKioskHub && !isManagementView && (
+                    <Flex w={"full"} gap={"2.5"} alignItems={"center"}>
+                        <Box flex={"1"} minW={"0"}>
+                            <CustomSelect
+                                value={initialFilter.category}
+                                onChange={(val) => {
+                                    setInitialFilter({ category: val });
+                                    setSelectedFilter({ ...initialFilter, category: val });
+                                }}
+                                options={categoryOptions}
+                                includeEmptyOption={"All Categories"}
+                                height={"40px"}
+                                rounded={"12px"}
+                                bgColor={mainBackgroundColor}
+                                color={headerTextColor}
+                                borderColor={borderColor}
+                            />
+                        </Box>
+                        {!frame && (
+                            <Box flex={"1"} minW={"0"}>
+                                <CustomSelect
+                                    value={activeViewValue || "kiosk"}
+                                    onChange={navigateToSubView}
+                                    options={subViewOptions}
+                                    height={"40px"}
+                                    rounded={"12px"}
+                                    bgColor={mainBackgroundColor}
+                                    color={headerTextColor}
+                                    borderColor={borderColor}
+                                />
+                            </Box>
+                        )}
+                    </Flex>
+                )}
+
+                {isManagementView && mobileStatusOptions.length > 0 && (
+                    <Flex w={"full"} flexDir={"column"} gap={"2.5"}>
+                        {!frame && (
+                            <Box w={"full"}>
+                                <CustomSelect
+                                    value={activeViewValue || "kiosk"}
+                                    onChange={navigateToSubView}
+                                    options={subViewOptions}
+                                    height={"40px"}
+                                    rounded={"12px"}
+                                    bgColor={mainBackgroundColor}
+                                    color={headerTextColor}
+                                    borderColor={borderColor}
+                                />
+                            </Box>
+                        )}
+                        <Flex w={"full"} gap={"2.5"} alignItems={"center"}>
+                            <Box flex={"1"} minW={"0"}>
+                                <CustomSelect
+                                    value={statusFilter}
+                                    onChange={(val) => setStatusFilter(val || "ALL")}
+                                    options={mobileStatusOptions}
+                                    height={"40px"}
+                                    rounded={"12px"}
+                                    bgColor={mainBackgroundColor}
+                                    color={headerTextColor}
+                                    borderColor={borderColor}
+                                />
+                            </Box>
+                            <Box flex={"1"} minW={"0"}>
+                                <CustomSelect
+                                    value={sortBy}
+                                    onChange={(val) =>
+                                        setSortBy((val || "newest") as KioskSortOption)
+                                    }
+                                    options={SORT_OPTIONS}
+                                    height={"40px"}
+                                    rounded={"12px"}
+                                    bgColor={mainBackgroundColor}
+                                    color={headerTextColor}
+                                    borderColor={borderColor}
+                                />
+                            </Box>
+                        </Flex>
+                    </Flex>
+                )}
+
+                {/* Mobile View Switcher Pill + Create CTA Row */}
+                <Flex w={"full"} alignItems={"center"} gap={"2.5"}>
+                    {(!frame && !pathname.includes("fundraising")) && (
+                        <CustomButton
+                            onClick={handlePrimaryCta}
+                            text={createCtaLabel}
+                            width={"fit-content"}
+                            px={"5"}
+                            height={"40px"}
+                            fontSize={"13px"}
+                            borderRadius={"12px"}
+                            backgroundColor={"#5D70F9"}
+                            color={"white"}
+                        />)}
+                </Flex>
+            </Flex>
+
+            {/* Desktop Top Header Row: Title + Subtitle on Left, 5 Category Pills on Right */}
+            <Flex
+                display={["none", "none", "flex"]}
                 w={"full"}
                 justifyContent={"space-between"}
-                alignItems={["start", "start", "center"]}
-                flexDir={["column", "column", "row"]}
+                alignItems={"center"}
+                flexDir={"row"}
                 gap={"4"}
             >
                 <Flex flexDir={"column"} gap={"1"}>
@@ -205,9 +454,10 @@ export default function ProductTab({ children }: { children: React.ReactNode }) 
                 gap={"6"}
                 alignItems={"start"}
             >
-                {/* Left Filter Sidebar Card */}
+                {/* Desktop Left Filter Sidebar Card */}
                 <Flex
-                    w={["full", "full", "240px"]}
+                    display={["none", "none", "flex"]}
+                    w={"240px"}
                     flexShrink={0}
                     flexDir={"column"}
                     gap={"5"}
