@@ -237,6 +237,98 @@ export default function ProductTab({ children }: { children: React.ReactNode }) 
                         color={"white"}
                     />
 
+                    {/* Browse Filters (for All/My Products, Rentals, Services) */}
+                    {isKioskHub && !isManagementView && (
+                        <Flex flexDir={"column"} gap={"2.5"}>
+                            <Text
+                                fontSize={"10px"}
+                                fontWeight={"700"}
+                                color={bodyTextColor}
+                                textTransform={"uppercase"}
+                                letterSpacing={"0.7px"}
+                                px={"1"}
+                            >
+                                Filter
+                            </Text>
+                            <CustomInput
+                                value={initialFilter.name}
+                                onValueChange={(val) => setInitialFilter({ name: val })}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") handleSearchSubmit();
+                                }}
+                                placeholder={searchPlaceholder}
+                                height={"38px"}
+                                rounded={"12px"}
+                                fontSize={"12px"}
+                                icon={<IoSearchOutline size={"15px"} />}
+                            />
+                            <CustomSelect
+                                value={initialFilter.category}
+                                onChange={(val) => setInitialFilter({ category: val })}
+                                options={categoryOptions}
+                                includeEmptyOption={"All Categories"}
+                                height={"38px"}
+                                rounded={"12px"}
+                            />
+                            <CustomSelect
+                                value={initialFilter.state}
+                                onChange={(val) => setInitialFilter({ state: val })}
+                                options={stateOptions}
+                                includeEmptyOption={"All States"}
+                                height={"38px"}
+                                rounded={"12px"}
+                            />
+                            <Flex gap={"2"} pt={"1"} flexDir={"column"} >
+                                <CustomButton
+                                    onClick={handleClearFilters}
+                                    text={"Reset"}
+                                    height={"36px"}
+                                    fontSize={"12px"}
+                                    borderRadius={"12px"}
+                                    backgroundColor={secondaryBackgroundColor}
+                                    color={headerTextColor}
+                                />
+                                <CustomButton
+                                    onClick={handleSearchSubmit}
+                                    text={"Apply"}
+                                    height={"36px"}
+                                    fontSize={"12px"}
+                                    borderRadius={"12px"}
+                                    backgroundColor={"#5D70F9"}
+                                    color={"white"}
+                                />
+                            </Flex>
+                        </Flex>
+                    )}
+
+                    {/* Search Filter for Events & Fundraising */}
+                    {!isKioskHub && (
+                        <Flex flexDir={"column"} gap={"2.5"}>
+                            <Text
+                                fontSize={"10px"}
+                                fontWeight={"700"}
+                                color={bodyTextColor}
+                                textTransform={"uppercase"}
+                                letterSpacing={"0.7px"}
+                                px={"1"}
+                            >
+                                Filter
+                            </Text>
+                            <CustomInput
+                                value={search}
+                                onValueChange={setSearchValue}
+                                type="search"
+                                height={"38px"}
+                                rounded={"12px"}
+                                fontSize={"12px"}
+                                icon={<IoSearchOutline size={"15px"} />}
+                                placeholder={`Search ${pathname.includes("event") ? "events" : "fundraising"}`}
+                            />
+                            {pathname.includes("event") && !type && <SelectEventType />}
+                        </Flex>
+                    )}
+
+
                     {/* VIEW Switcher */}
                     {!frame && (
                         <Flex flexDir={"column"} gap={"2"}>
@@ -359,97 +451,6 @@ export default function ProductTab({ children }: { children: React.ReactNode }) 
                                     rounded={"12px"}
                                 />
                             </Box>
-                        </Flex>
-                    )}
-
-                    {/* Browse Filters (for All/My Products, Rentals, Services) */}
-                    {isKioskHub && !isManagementView && (
-                        <Flex flexDir={"column"} gap={"2.5"}>
-                            <Text
-                                fontSize={"10px"}
-                                fontWeight={"700"}
-                                color={bodyTextColor}
-                                textTransform={"uppercase"}
-                                letterSpacing={"0.7px"}
-                                px={"1"}
-                            >
-                                Filter
-                            </Text>
-                            <CustomInput
-                                value={initialFilter.name}
-                                onValueChange={(val) => setInitialFilter({ name: val })}
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter") handleSearchSubmit();
-                                }}
-                                placeholder={searchPlaceholder}
-                                height={"38px"}
-                                rounded={"12px"}
-                                fontSize={"12px"}
-                                icon={<IoSearchOutline size={"15px"} />}
-                            />
-                            <CustomSelect
-                                value={initialFilter.category}
-                                onChange={(val) => setInitialFilter({ category: val })}
-                                options={categoryOptions}
-                                includeEmptyOption={"All Categories"}
-                                height={"38px"}
-                                rounded={"12px"}
-                            />
-                            <CustomSelect
-                                value={initialFilter.state}
-                                onChange={(val) => setInitialFilter({ state: val })}
-                                options={stateOptions}
-                                includeEmptyOption={"All States"}
-                                height={"38px"}
-                                rounded={"12px"}
-                            />
-                            <Flex gap={"2"} pt={"1"} flexDir={"column"} >
-                                <CustomButton
-                                    onClick={handleClearFilters}
-                                    text={"Reset"}
-                                    height={"36px"}
-                                    fontSize={"12px"}
-                                    borderRadius={"12px"}
-                                    backgroundColor={secondaryBackgroundColor}
-                                    color={headerTextColor}
-                                />
-                                <CustomButton
-                                    onClick={handleSearchSubmit}
-                                    text={"Apply"}
-                                    height={"36px"}
-                                    fontSize={"12px"}
-                                    borderRadius={"12px"}
-                                    backgroundColor={"#5D70F9"}
-                                    color={"white"}
-                                />
-                            </Flex>
-                        </Flex>
-                    )}
-
-                    {/* Search Filter for Events & Fundraising */}
-                    {!isKioskHub && (
-                        <Flex flexDir={"column"} gap={"2.5"}>
-                            <Text
-                                fontSize={"10px"}
-                                fontWeight={"700"}
-                                color={bodyTextColor}
-                                textTransform={"uppercase"}
-                                letterSpacing={"0.7px"}
-                                px={"1"}
-                            >
-                                Filter
-                            </Text>
-                            <CustomInput
-                                value={search}
-                                onValueChange={setSearchValue}
-                                type="search"
-                                height={"38px"}
-                                rounded={"12px"}
-                                fontSize={"12px"}
-                                icon={<IoSearchOutline size={"15px"} />}
-                                placeholder={`Search ${pathname.includes("event") ? "events" : "fundraising"}`}
-                            />
-                            {pathname.includes("event") && !type && <SelectEventType />}
                         </Flex>
                     )}
                 </Flex>
