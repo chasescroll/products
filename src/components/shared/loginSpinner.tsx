@@ -1,7 +1,7 @@
 "use client"
 import { Box, Flex, Image, Spinner, Text } from "@chakra-ui/react";
 import { useEffect } from "react";
-import Cookies from "js-cookie" 
+import Cookies from "js-cookie"
 import useCustomTheme from "@/hooks/useTheme";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useColorMode } from "@/components/ui/color-mode";
@@ -10,8 +10,12 @@ import { useColorMode } from "@/components/ui/color-mode";
 export default function LogInSpinner() {
 
     const query = useSearchParams();
-    const token = query?.get('token');  
+    const token = query?.get('token');
     const eventId = query?.get('eventId');
+    const productId = query?.get('productId');
+    const serviceId = query?.get('serviceId');
+    const rentalId = query?.get('rentalId');
+    const fundraisingId = query?.get('fundraisingId');
     const create = query?.get('create');
     const theme: any = query?.get('theme');
 
@@ -40,6 +44,20 @@ export default function LogInSpinner() {
         const timer = setTimeout(() => {
             if (eventId && eventId !== null && eventId !== "null") {
                 router.replace(`/product/details/events/${eventId}${themeQuery}`)
+            } else if (rentalId && rentalId !== null && rentalId !== "null") {
+                router.replace(`/product/details/rental/${eventId}${themeQuery}`)
+            } else if (serviceId && serviceId !== null && serviceId !== "null") {
+                router.replace(`/product/details/service/${eventId}${themeQuery}`)
+            } else if (productId && productId !== null && productId !== "null") {
+                router.replace(`/product/details/kiosk/${eventId}${themeQuery}`)
+            } else if (fundraisingId && fundraisingId !== null && fundraisingId !== "null") {
+                router.replace(`/product/details/fundraising/${fundraisingId}${themeQuery}`)
+            } else if (create === "rental") {
+                router.replace(`/product/create/rentals${themeQuery}`)
+            } else if (create === "service") {
+                router.replace(`/product/create/service${themeQuery}`)
+            } else if (create === "kiosk") {
+                router.replace(`/product/create/kiosk${themeQuery}`)
             } else if (create === "event") {
                 router.replace(`/product/create/events${themeQuery}`)
             } else if (create === "fundraiser") {

@@ -221,21 +221,23 @@ export default function ProductTab({ children }: { children: React.ReactNode }) 
                     top={{ md: "16px" }}
                 >
                     {/* Create CTA */}
-                    <CustomButton
-                        onClick={handlePrimaryCta}
-                        text={
-                            <Flex alignItems={"center"} gap={"1.5"}>
-                                <FiPlus size={"15px"} />
-                                <Text>{createCtaLabel}</Text>
-                            </Flex>
-                        }
-                        width={"full"}
-                        height={"42px"}
-                        fontSize={"13px"}
-                        borderRadius={"full"}
-                        backgroundColor={"#5D70F9"}
-                        color={"white"}
-                    />
+                    {!frame && (
+                        <CustomButton
+                            onClick={handlePrimaryCta}
+                            text={
+                                <Flex alignItems={"center"} gap={"1.5"}>
+                                    <FiPlus size={"15px"} />
+                                    <Text>{createCtaLabel}</Text>
+                                </Flex>
+                            }
+                            width={"full"}
+                            height={"42px"}
+                            fontSize={"13px"}
+                            borderRadius={"full"}
+                            backgroundColor={"#5D70F9"}
+                            color={"white"}
+                        />
+                    )}
 
                     {/* Browse Filters (for All/My Products, Rentals, Services) */}
                     {isKioskHub && !isManagementView && (
