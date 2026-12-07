@@ -7,8 +7,10 @@ import {
     CustomFormShell,
     CustomInput,
     CustomSelect,
+    CustomSwitch,
 } from "@/components/custom";
 import ProductImagePicker from "@/features/kiosk/components/productImagePicker";
+import MapLocationPicker from "./mapLocationPicker";
 import { useRentalForm } from "../hooks/useRentalForm";
 
 export interface RentalFormProps {
@@ -22,11 +24,23 @@ export function RentalForm({ editId }: RentalFormProps) {
         image,
         updateRental,
         updateImage,
+        quantity,
+        setQuantity,
+        phone,
+        setPhone,
+        email,
+        setEmail,
+        isNegotiable,
+        setIsNegotiable,
+        dailyPrice,
+        setDailyPrice,
+        hourlyPrice,
+        setHourlyPrice,
         categoryOptions,
-        stateOptions,
         frequencyOptions,
         loadingEdit,
         isSubmitting,
+        handleLocationChange,
         handleSubmit,
         handleBack,
     } = useRentalForm(editId);
@@ -46,7 +60,12 @@ export function RentalForm({ editId }: RentalFormProps) {
             onBack={handleBack}
         >
             <Flex flexDir={"column"} gap={"5"}>
-                <ProductImagePicker files={image} onFilesChange={updateImage} />
+                <ProductImagePicker
+                    files={image}
+                    onFilesChange={updateImage}
+                    existingImages={rentaldata.images}
+                    onExistingImagesChange={(imgs) => updateRental({ images: imgs })}
+                />
 
                 <CustomInput
                     label={"Rental Name *"}
@@ -89,27 +108,57 @@ export function RentalForm({ editId }: RentalFormProps) {
                     />
                 </Grid>
 
+                {rentaldata.frequency === "BOTH" && (
+                    <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
+                        <CustomInput
+                            label={"Daily Price (NGN)"}
+                            type={"number"}
+                            value={dailyPrice}
+                            onValueChange={setDailyPrice}
+                            placeholder={"0"}
+                        />
+                        <CustomInput
+                            label={"Hourly Price (NGN)"}
+                            type={"number"}
+                            value={hourlyPrice}
+                            onValueChange={setHourlyPrice}
+                            placeholder={"0"}
+                        />
+                    </Grid>
+                )}
+
+                <CustomInput
+                    label={"Quantity"}
+                    type={"number"}
+                    value={quantity}
+                    onValueChange={(val) => setQuantity(Number(val) || 1)}
+                />
+
+                <CustomSwitch
+                    label={"Negotiable Price"}
+                    checked={isNegotiable}
+                    setChecked={setIsNegotiable}
+                />
+
+                <MapLocationPicker
+                    label={"Rental Location *"}
+                    value={rentaldata.location}
+                    onChange={handleLocationChange}
+                />
+
                 <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
-                    <CustomSelect
-                        label={"State"}
-                        value={rentaldata.location?.state || ""}
-                        onChange={(val) =>
-                            updateRental({
-                                location: { ...rentaldata.location, state: val },
-                            })
-                        }
-                        options={stateOptions}
-                        placeholder={"Select state"}
+                    <CustomInput
+                        label={"Phone"}
+                        value={phone}
+                        onValueChange={setPhone}
+                        placeholder={"080..."}
                     />
                     <CustomInput
-                        label={"Location Address"}
-                        value={rentaldata.location?.locationDetails || ""}
-                        onValueChange={(val) =>
-                            updateRental({
-                                location: { ...rentaldata.location, locationDetails: val },
-                            })
-                        }
-                        placeholder={"Street address"}
+                        label={"Email"}
+                        type={"email"}
+                        value={email}
+                        onValueChange={setEmail}
+                        placeholder={"rental@example.com"}
                     />
                 </Grid>
 

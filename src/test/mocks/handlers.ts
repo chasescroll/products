@@ -49,6 +49,13 @@ export const handlers = [
         const body = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({ id: "rental-new", ...body }, { status: 201 });
     }),
+    http.put(api("/rental/update/:id"), async ({ params, request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ id: params.id, ...body });
+    }),
+    http.get(api("/business-service/single/:id"), () =>
+        HttpResponse.json(mockServiceDetail)
+    ),
     http.get(api(API_ENDPOINTS.BUSINESS_SERVICE.SEARCH), () =>
         HttpResponse.json({
             content: [mockServiceDetail],
@@ -59,6 +66,10 @@ export const handlers = [
     http.post(api(API_ENDPOINTS.BUSINESS_SERVICE.CREATE), async ({ request }) => {
         const body = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({ id: "service-new", ...body }, { status: 201 });
+    }),
+    http.put(api("/business-service/edit/:id"), async ({ params, request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ id: params.id, ...body });
     }),
     http.get(api(API_ENDPOINTS.REVIEWS.SEARCH), () =>
         HttpResponse.json({ content: mockReviewList })
@@ -76,5 +87,8 @@ export const handlers = [
     }),
     http.delete(api("/addresses/delete/:id"), () =>
         HttpResponse.json({ deleted: true })
+    ),
+    http.post(api("/resource-api/upload/:userId"), () =>
+        HttpResponse.json({ "0": "uploaded-img-1.png", "1": "uploaded-img-2.png" })
     ),
 ];

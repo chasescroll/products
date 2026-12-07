@@ -2,22 +2,27 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AxiosError } from "axios";
 import { toaster } from "@/components/ui/toaster";
 import { ROUTES } from "@/constants/urls";
 import useProductStore from "@/store/useProductStore";
+import { useDetails } from "@/store/useUserDetails";
 import { NIGERIAN_STATES } from "@/utils/nigerianStates";
 import { kioskApi } from "../api/kioskApi";
 import { kioskQueryKeys } from "../api/queryKeys";
 import { normalizeCategoryList, toCategoryOptions } from "../utils";
+import type { MapLocationValue } from "../components/mapLocationPicker";
 
 export const RENTAL_FREQUENCY_OPTIONS = [
     { value: "HOURLY", label: "Hourly" },
     { value: "DAILY", label: "Daily" },
+    { value: "BOTH", label: "Both (Hourly & Daily)" },
 ];
 
 export function useRentalForm(editId?: string | null) {
     const router = useRouter();
     const queryClient = useQueryClient();
+    const { userId: storeUserId } = useDetails((s) => s);
     const {
         rentaldata,
         image,
@@ -27,7 +32,12 @@ export function useRentalForm(editId?: string | null) {
         resetProductStore,
     } = useProductStore((s) => s);
 
-    const [uploading, setUploading] = useState(false);
+    const [quantity, setQuantity] = useState<number>(1);
+    const [phone, setPhone] = useState("");
+    const [email, setEmail] = useState("");
+    const [isNegotiable, setIsNegotiable] = useState(false);
+    const [dailyPrice, setDailyPrice] = useState("");
+    const [hourlyPrice, setHourlyPrice] = useState("");
 
     const { data: rawCategories } = useQuery({
         queryKey: kioskQueryKeys.rentalCategories(),
@@ -51,19 +61,58 @@ export function useRentalForm(editId?: string | null) {
     });
 
     useEffect(() => {
-        if (!editId || !existingRental) return;
+        if (!editId) {
+            resetProductStore();
+            setQuantity(1);
+            setPhone("");
+            setEmail("");
+            setDailyPrice("");
+            setHourlyPrice("");
+            setIsNegotiable(false);
+            return;
+        }
+        if (!existingRental) return;
+        const loc = existingRental.location;
+        const fallbackAddress =
+            typeof existingRental.address === "string" ? existingRental.address : "";
         updateRental({
             name: existingRental.name || "",
             description: existingRental.description || "",
             category: existingRental.category || "",
-            location: existingRental.location || { state: "", locationDetails: "" },
+            location: {
+                state: loc?.state || existingRental.state || "",
+                locationDetails:
+                    loc?.locationDetails || loc?.address || fallbackAddress,
+                latlng: loc?.latlng || "",
+                placeIds: loc?.placeIds || "",
+                toBeAnnounced: Boolean(loc?.toBeAnnounced),
+            },
             maximiumNumberOfDays: existingRental.maximiumNumberOfDays ?? 1,
             price: existingRental.price ?? "",
             frequency: existingRental.frequency || "DAILY",
             images: existingRental.images || [],
         });
+        setQuantity(existingRental.quantity ?? 1);
+        setPhone(existingRental.phone || "");
+        setEmail(existingRental.email || "");
+        setDailyPrice(existingRental.dailyPrice ? String(existingRental.dailyPrice) : "");
+        setHourlyPrice(existingRental.hourlyPrice ? String(existingRental.hourlyPrice) : "");
+        setIsNegotiable(Boolean(existingRental.isNegotiable));
+        updateImage([]);
         updateImagePreview(existingRental.images || []);
-    }, [editId, existingRental, updateRental, updateImagePreview]);
+    }, [editId, existingRental, resetProductStore, updateRental, updateImage, updateImagePreview]);
+
+    const uploadImagesMutation = useMutation({
+        mutationFn: ({ userId, files }: { userId: string; files: File[] }) =>
+            kioskApi.uploadImages(userId, files),
+        onError: (error: AxiosError<{ message?: string }>) => {
+            toaster.create({
+                title: error?.response?.data?.message || "Failed to upload images",
+                type: "error",
+                closable: true,
+            });
+        },
+    });
 
     const saveMutation = useMutation({
         mutationFn: (payload: Record<string, unknown>) =>
@@ -76,6 +125,16 @@ export function useRentalForm(editId?: string | null) {
             });
             resetProductStore();
             queryClient.invalidateQueries({ queryKey: ["rentals"] });
+            queryClient.invalidateQueries({ queryKey: ["my-kiosk-rentals"] });
+            queryClient.invalidateQueries({ queryKey: ["all-kiosk-rentals"] });
+            if (editId) {
+                queryClient.invalidateQueries({
+                    queryKey: kioskQueryKeys.rentalDetail(editId),
+                });
+                queryClient.invalidateQueries({
+                    queryKey: [`kiosk-rental-detail-${editId}`],
+                });
+            }
             router.push(ROUTES.KIOSK.HUB("myrental"));
         },
         onError: () => {
@@ -87,6 +146,15 @@ export function useRentalForm(editId?: string | null) {
         },
     });
 
+    const handleLocationChange = (loc: MapLocationValue) => {
+        updateRental({
+            location: {
+                ...rentaldata.location,
+                ...loc,
+            },
+        });
+    };
+
     const handleSubmit = async () => {
         if (!rentaldata.name.trim() || !rentaldata.price || !rentaldata.category) {
             toaster.create({
@@ -97,35 +165,55 @@ export function useRentalForm(editId?: string | null) {
             return;
         }
         const userId =
-            typeof window !== "undefined" ? localStorage.getItem("user_id") || "" : "";
+            storeUserId ||
+            (typeof window !== "undefined" ? localStorage.getItem("user_id") || "" : "");
         let uploadedUrls: string[] = [...(rentaldata.images || [])];
         if (image.length > 0) {
-            setUploading(true);
             try {
-                const results = await Promise.all(
-                    image.map((file) => kioskApi.uploadImage(userId, file))
-                );
-                uploadedUrls = [
-                    ...uploadedUrls,
-                    ...results.filter((u): u is string => Boolean(u)),
-                ];
-            } finally {
-                setUploading(false);
+                const results = await uploadImagesMutation.mutateAsync({
+                    userId,
+                    files: image,
+                });
+                uploadedUrls = [...uploadedUrls, ...results];
+            } catch {
+                return;
             }
         }
         const numericPrice = Number(rentaldata.price);
+        const loc = rentaldata.location || {};
         const rentalPayload = {
             name: rentaldata.name.trim(),
             description: rentaldata.description.trim(),
             category: rentaldata.category,
             price: numericPrice,
-            dailyPrice: rentaldata.frequency === "DAILY" ? numericPrice : 0,
-            hourlyPrice: rentaldata.frequency === "HOURLY" ? numericPrice : 0,
+            dailyPrice:
+                rentaldata.frequency === "BOTH"
+                    ? Number(dailyPrice) || numericPrice
+                    : rentaldata.frequency === "DAILY"
+                      ? numericPrice
+                      : 0,
+            hourlyPrice:
+                rentaldata.frequency === "BOTH"
+                    ? Number(hourlyPrice) || numericPrice
+                    : rentaldata.frequency === "HOURLY"
+                      ? numericPrice
+                      : 0,
             frequency: rentaldata.frequency,
             maximiumNumberOfDays: Number(rentaldata.maximiumNumberOfDays) || 1,
-            state: rentaldata.location?.state || "",
-            address: rentaldata.location?.locationDetails || "",
-            location: rentaldata.location,
+            quantity: Number(quantity) || 1,
+            isNegotiable,
+            phone: phone.trim(),
+            email: email.trim(),
+            state: loc.state || "",
+            address: loc.locationDetails || "",
+            location: {
+                address: loc.locationDetails || "",
+                locationDetails: loc.locationDetails || "",
+                state: loc.state || "",
+                latlng: loc.latlng || "",
+                placeIds: loc.placeIds || "",
+                toBeAnnounced: false,
+            },
             images: uploadedUrls,
         };
         saveMutation.mutate(
@@ -138,11 +226,24 @@ export function useRentalForm(editId?: string | null) {
         image,
         updateRental,
         updateImage,
+        quantity,
+        setQuantity,
+        phone,
+        setPhone,
+        email,
+        setEmail,
+        isNegotiable,
+        setIsNegotiable,
+        dailyPrice,
+        setDailyPrice,
+        hourlyPrice,
+        setHourlyPrice,
         categoryOptions,
         stateOptions,
         frequencyOptions: RENTAL_FREQUENCY_OPTIONS,
         loadingEdit,
-        isSubmitting: uploading || saveMutation.isPending,
+        isSubmitting: uploadImagesMutation.isPending || saveMutation.isPending,
+        handleLocationChange,
         handleSubmit,
         handleBack: () => router.back(),
     };

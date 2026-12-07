@@ -45,15 +45,15 @@ export default function LogInSpinner() {
             if (eventId && eventId !== null && eventId !== "null") {
                 router.replace(`/product/details/events/${eventId}${themeQuery}`)
             } else if (rentalId && rentalId !== null && rentalId !== "null") {
-                router.replace(`/product/details/rental/${eventId}${themeQuery}`)
+                router.replace(`/product/details/rental/${rentalId}${themeQuery}`)
             } else if (serviceId && serviceId !== null && serviceId !== "null") {
-                router.replace(`/product/details/service/${eventId}${themeQuery}`)
+                router.replace(`/product/details/service/${serviceId}${themeQuery}`)
             } else if (productId && productId !== null && productId !== "null") {
-                router.replace(`/product/details/kiosk/${eventId}${themeQuery}`)
+                router.replace(`/product/details/kiosk/${productId}${themeQuery}`)
             } else if (fundraisingId && fundraisingId !== null && fundraisingId !== "null") {
                 router.replace(`/product/details/fundraising/${fundraisingId}${themeQuery}`)
             } else if (create === "rental") {
-                router.replace(`/product/create/rentals${themeQuery}`)
+                router.replace(`/product/create/rental${themeQuery}`)
             } else if (create === "service") {
                 router.replace(`/product/create/service${themeQuery}`)
             } else if (create === "kiosk") {

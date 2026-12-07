@@ -164,6 +164,11 @@ export default function CustomInput({
                         max={max}
                         onChange={handleChange}
                         onKeyDown={onKeyDown}
+                        onWheel={
+                            type === "number"
+                                ? (e) => e.currentTarget.blur()
+                                : undefined
+                        }
                         w={"full"}
                         h={height || "46px"}
                         px={px || "4"}

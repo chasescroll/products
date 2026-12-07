@@ -24,7 +24,8 @@ interface Props {
   marker?: any,
   setMarker?: any,
   setAddress?: any,
-  setState?: any
+  setState?: any,
+  onDone?: () => void
 }
 
 
@@ -39,7 +40,8 @@ function MapView(props: Props) {
     marker,
     setMarker,
     setAddress,
-    setState
+    setState,
+    onDone
   } = props
 
 
@@ -185,7 +187,17 @@ function MapView(props: Props) {
       </LoadingAnimation>
       {!view && (
         <Flex w={"fit"} pos={"absolute"} bottom={"3"} right={"3"} >
-          <CustomButton borderRadius={"999px"} onClick={() => setOpen(false)} width={"80px"} height={"40px"} fontSize={"14px"} text={"Done"} />
+          <CustomButton
+            borderRadius={"999px"}
+            onClick={() => {
+              setOpen(false);
+              onDone?.();
+            }}
+            width={"80px"}
+            height={"40px"}
+            fontSize={"14px"}
+            text={"Done"}
+          />
         </Flex>
       )}
     </Box>

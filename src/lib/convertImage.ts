@@ -1,5 +1,3 @@
-import heic2any from "heic2any";
-
 export const convertAndCompressToPng = async (
   file: File,
   maxSizeKB = 800,
@@ -20,6 +18,7 @@ export const convertAndCompressToPng = async (
     file.name.toLowerCase().endsWith(".heif")
   ) {
     onProgress?.("Converting HEIC → JPEG...");
+    const { default: heic2any } = await import("heic2any");
     const convertedBlob = (await heic2any({
       blob: file,
       toType: "image/jpeg",
