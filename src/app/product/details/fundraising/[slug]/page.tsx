@@ -1,5 +1,5 @@
-import { FundraisingDetailsPage } from '@/components/pages'
-import { IMAGE_URL } from '@/helpers/services/urls'
+import { FundraisingDetailsPage } from "@/features/fundraisingDetails"
+import { IMAGE_URL } from '@/lib/legacyUrls'
 import { Metadata } from 'next'
 import React from 'react' 
 

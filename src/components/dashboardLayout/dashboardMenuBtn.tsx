@@ -5,11 +5,11 @@ import { LogoutCurve, SearchNormal1, Setting, Warning2 } from 'iconsax-react'
 import { useRouter } from 'next/navigation'
 import React, { useState } from 'react'
 import Cookies from "js-cookie"
-import { useColorMode } from '../ui/color-mode'
-import { DASHBOARDPAGE_URL, LANDINGPAGE_URL } from '@/helpers/services/urls'
+import { useColorMode } from '@/components/ui/color-mode'
+import { DASHBOARDPAGE_URL, LANDINGPAGE_URL } from '@/lib/legacyUrls'
 import { DashboardMenuIcon, LoginTwo } from '@/svg'
 import { NewChatIcon, NotificationIcon } from '@/svg/sidebarIcons'
-import { ModalLayout } from '../shared'
+import { useModal } from '@/store/useRootModalStore'
 import { IoClose } from 'react-icons/io5'
 
 export default function DashboardMenuBtn() {
@@ -46,6 +46,70 @@ export default function DashboardMenuBtn() {
         window.location.href = `${LANDINGPAGE_URL}/logout`;
         setOpen(false)
     }
+
+    useModal({
+        size: "xs",
+        open: show,
+        close: () => setShow(false),
+        children: (
+            <Flex
+                width={"100%"}
+                height={"100%"}
+                justifyContent={"center"}
+                gap={6}
+                rounded={"lg"}
+                flexDirection={"column"}
+                bgColor={mainBackgroundColor}
+                p={"6"}
+                alignItems={"center"}
+            >
+                <Flex
+                    borderRadius={"full"}
+                    justifyContent={"center"}
+                    bg="#df26263b"
+                    alignItems={"center"}
+                >
+                    <LoginTwo />
+                </Flex>
+                <Text fontWeight={"600"} >
+                    Are you sure you want to logout?
+                </Text>
+                <Flex justifyContent={"center"} flexDirection={"column-reverse"} roundedBottom={"lg"} gap={"3"} width={"100%"}>
+                    <Button
+                        borderColor={primaryColor}
+                        borderWidth={"1px"}
+                        width="full"
+                        maxW={"370px"}
+                        fontWeight={"600"}
+                        outline={"none"}
+                        _hover={{ backgroundColor: "white" }}
+                        bg={"white"}
+                        rounded={"full"}
+                        height={"45px"}
+                        color={primaryColor}
+                        onClick={() => setShow(false)}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        borderColor={"red"}
+                        borderWidth={"1px"}
+                        rounded={"full"}
+                        _hover={{ backgroundColor: "red" }}
+                        bg="red"
+                        width="full"
+                        maxW={"370px"}
+                        fontWeight={"600"}
+                        height={"45px"}
+                        color="white"
+                        onClick={clickHandler}
+                    >
+                        Log out
+                    </Button>
+                </Flex>
+            </Flex>
+        ),
+    })
 
     return (
         <Box w={"fit-content"} h={"fit-content"} >
@@ -158,119 +222,6 @@ export default function DashboardMenuBtn() {
                     </Menu.Positioner>
                 </Portal>
             </Menu.Root>
-
-            {/* <ModalLayout size={"sm"} open={show} close={setShow} >
-                <VStack
-                    width={"100%"}
-                    height={"100%"}
-                    justifyContent={"center"}
-                    spacing={6}
-                    bgColor={mainBackgroundColor}
-                    p={"6"}
-                >
-                    <VStack
-                        width="60px"
-                        height={"60px"}
-                        borderRadius={"30px"}
-                        justifyContent={"center"}
-                        bg="#df26263b"
-                    >
-                        <Warning2 color="red" size="30px" variant="Outline" />
-                    </VStack>
-                    <CustomText fontFamily={"DM-Medium"} fontSize={"18px"}>
-                        Are you sure you want to logout?
-                    </CustomText>
-                    <VStack justifyContent={"center"} width={"100%"}>
-                        <Button
-                            // outlineColor={"brand.chasescrollButtonBlue"}
-                            borderColor={"brand.chasescrollButtonBlue"}
-                            borderWidth={"1px"}
-                            width="100%"
-                            outline={"none"}
-                            _hover={{ backgroundColor: "white" }}
-                            bg={"white"}
-                            height={"32px"}
-                            color="brand.chasescrollButtonBlue"
-                            onClick={() => setShow(false)}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            borderColor={"red"}
-                            borderWidth={"1px"}
-                            _hover={{ backgroundColor: "red" }}
-                            bg="red"
-                            width="100%"
-                            height={"40px"}
-                            color="white"
-                            onClick={logout}
-                        >
-                            Log out
-                        </Button>
-                    </VStack>
-                </VStack>
-            </ModalLayout> */}
-
-            <ModalLayout size={"xs"} trigger={true} open={show} close={() => setShow(false)} >
-                <Flex
-                    width={"100%"}
-                    height={"100%"}
-                    justifyContent={"center"}
-                    gap={6}
-                    rounded={"lg"}
-                    flexDirection={"column"}
-                    bgColor={mainBackgroundColor}
-                    p={"6"}
-                    alignItems={"center"}
-                >
-                    <Flex
-                        borderRadius={"full"}
-                        justifyContent={"center"}
-                        bg="#df26263b"
-                        alignItems={"center"}
-                    >
-                        {/* <Warning2 color="red" size="30px" variant="Outline" /> */}
-                        <LoginTwo />
-                    </Flex>
-                    <Text fontWeight={"600"} >
-                        Are you sure you want to logout?
-                    </Text>
-                    <Flex justifyContent={"center"} flexDirection={"column-reverse"} roundedBottom={"lg"} gap={"3"} width={"100%"}>
-                        <Button
-                            // outlineColor={"brand.chasescrollButtonBlue"}
-                            borderColor={primaryColor}
-                            borderWidth={"1px"}
-                            width="full"
-                            maxW={"370px"}
-                            fontWeight={"600"}
-                            outline={"none"}
-                            _hover={{ backgroundColor: "white" }}
-                            bg={"white"}
-                            rounded={"full"}
-                            height={"45px"}
-                            color={primaryColor}
-                            onClick={() => setShow(false)}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            borderColor={"red"}
-                            borderWidth={"1px"}
-                            rounded={"full"}
-                            _hover={{ backgroundColor: "red" }}
-                            bg="red"
-                            width="full"
-                            maxW={"370px"}
-                            fontWeight={"600"}
-                            height={"45px"}
-                            color="white"
-                            onClick={clickHandler}
-                        >
-                            Log out
-                        </Button>
-                    </Flex>
-                </Flex>
-            </ModalLayout>
         </Box>
     )
 }

@@ -1,5 +1,5 @@
-import { IUser } from "@/helpers/models/user";
-import { IMAGE_URL } from "@/helpers/services/urls";
+import { IUser } from "@/types/user";
+import { IMAGE_URL } from "@/lib/legacyUrls";
 import { Avatar } from "@chakra-ui/react";
 
 interface IProps {

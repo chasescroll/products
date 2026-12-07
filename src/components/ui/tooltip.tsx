@@ -1,3 +1,4 @@
+"use client";
 import useCustomTheme from "@/hooks/useTheme"
 import { Tooltip as ChakraTooltip, Portal } from "@chakra-ui/react"
 import * as React from "react"

@@ -1,5 +1,5 @@
-import type { ILogin } from "@/helpers/models/auth";
-import { unsecureHttpService } from "@/helpers/services/httpService";
+import type { ILogin } from "@/types/auth";
+import { unsecureHttpService } from "@/lib/httpService";
 import { useMutation } from "@tanstack/react-query";
 import * as Yup from 'yup';
 import { useFormik } from 'formik';

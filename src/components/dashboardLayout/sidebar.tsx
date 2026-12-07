@@ -4,14 +4,15 @@ import { KisokIcon, NotificationIcon, SidebarEventIcon, SidebarHomeIcon, Sidebar
 import { Flex, Box, Image, Switch, Spinner, Text, Button } from "@chakra-ui/react";
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, Suspense, useState } from "react";
-import { ModalLayout, UserImage } from "../shared";
+import { UserImage } from "@/components/shared";
+import { useModal } from "@/store/useRootModalStore";
 import { Warning2 } from 'iconsax-react';
-import { useColorMode } from "../ui/color-mode";
+import { useColorMode } from "@/components/ui/color-mode";
 import useGetUser from "@/hooks/useGetUser";
-import { DASHBOARDPAGE_URL, LANDINGPAGE_URL } from "@/helpers/services/urls";
+import { DASHBOARDPAGE_URL, LANDINGPAGE_URL } from "@/lib/legacyUrls";
 import Cookies from "js-cookie"
 import { Login, LoginTwo } from "@/svg";
-import { IUser } from "@/helpers/models/user";
+import { IUser } from "@/types/user";
 
 export default function SideBar({ count, isLoading, user }: { count: string, isLoading: boolean, user: IUser }) {
 
@@ -102,6 +103,68 @@ export default function SideBar({ count, isLoading, user }: { count: string, isL
         )
     }
 
+    useModal({
+        size: "xs",
+        open,
+        close: () => setOpen(false),
+        children: (
+            <Flex
+                width={"100%"}
+                height={"100%"}
+                justifyContent={"center"}
+                gap={6}
+                rounded={"lg"}
+                flexDirection={"column"}
+                bgColor={mainBackgroundColor}
+                p={"6"}
+                alignItems={"center"}
+            >
+                <Flex
+                    borderRadius={"full"}
+                    justifyContent={"center"}
+                    bg="#df26263b"
+                    alignItems={"center"}
+                >
+                    <LoginTwo />
+                </Flex>
+                <Text fontWeight={"600"} >
+                    Are you sure you want to logout?
+                </Text>
+                <Flex justifyContent={"center"} flexDirection={"column-reverse"} roundedBottom={"lg"} gap={"3"} width={"100%"}>
+                    <Button
+                        borderColor={primaryColor}
+                        borderWidth={"1px"}
+                        width="full"
+                        fontWeight={"600"}
+                        outline={"none"}
+                        _hover={{ backgroundColor: "white" }}
+                        bg={"white"}
+                        rounded={"full"}
+                        height={"45px"}
+                        color={primaryColor}
+                        onClick={() => setOpen(false)}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        borderColor={"red"}
+                        borderWidth={"1px"}
+                        rounded={"full"}
+                        _hover={{ backgroundColor: "red" }}
+                        bg="red"
+                        width="full"
+                        fontWeight={"600"}
+                        height={"45px"}
+                        color="white"
+                        onClick={clickHandler}
+                    >
+                        Log out
+                    </Button>
+                </Flex>
+            </Flex>
+        ),
+    })
+
     return (
         <Flex pos={"relative"} > 
             <Flex w={"fit-content"} h={"screen"} bgColor={mainBackgroundColor} display={["none", "none", "none", "flex", "flex"]} >
@@ -149,7 +212,6 @@ export default function SideBar({ count, isLoading, user }: { count: string, isL
                                     <Switch.HiddenInput />
                                     <Switch.Control />
                                 </Switch.Root>
-                                {/* <CustomSwitch checked={colorMode === 'dark'} onChange={() => toggleColorMode()} /> */}
                             </Box>
                             <ToolTip content={"darkmode"} />
                         </Flex>
@@ -174,65 +236,6 @@ export default function SideBar({ count, isLoading, user }: { count: string, isL
                 </Flex>
 
             </Flex>
-
-            <ModalLayout size={"xs"} trigger={true} open={open} close={() => setOpen(false)} >
-                <Flex
-                    width={"100%"}
-                    height={"100%"}
-                    justifyContent={"center"}
-                    gap={6}
-                    rounded={"lg"}
-                    flexDirection={"column"}
-                    bgColor={mainBackgroundColor}
-                    p={"6"}
-                    alignItems={"center"}
-                >
-                    <Flex
-                        borderRadius={"full"}
-                        justifyContent={"center"}
-                        bg="#df26263b"
-                        alignItems={"center"}
-                    >
-                        {/* <Warning2 color="red" size="30px" variant="Outline" /> */}
-                        <LoginTwo />
-                    </Flex>
-                    <Text fontWeight={"600"} >
-                        Are you sure you want to logout?
-                    </Text>
-                    <Flex justifyContent={"center"} flexDirection={"column-reverse"} roundedBottom={"lg"} gap={"3"} width={"100%"}>
-                        <Button
-                            // outlineColor={"brand.chasescrollButtonBlue"}
-                            borderColor={primaryColor}
-                            borderWidth={"1px"}
-                            width="full"
-                            fontWeight={"600"}
-                            outline={"none"}
-                            _hover={{ backgroundColor: "white" }}
-                            bg={"white"}
-                            rounded={"full"}
-                            height={"45px"}
-                            color={primaryColor}
-                            onClick={() => setOpen(false)}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            borderColor={"red"}
-                            borderWidth={"1px"}
-                            rounded={"full"}
-                            _hover={{ backgroundColor: "red" }}
-                            bg="red"
-                            width="full"
-                            fontWeight={"600"}
-                            height={"45px"}
-                            color="white"
-                            onClick={clickHandler}
-                        >
-                            Log out
-                        </Button>
-                    </Flex>
-                </Flex>
-            </ModalLayout>
         </Flex>
     )
 }

@@ -5,14 +5,14 @@ import { usePathname } from 'next/navigation';
 import React, { useState } from 'react'
 import { IoClose } from 'react-icons/io5';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useDetails } from '@/helpers/store/useUserDetails';
-import ModalLayout from './modalLayout';
-import httpService from '@/helpers/services/httpService';
-import { capitalizeFLetter } from '@/helpers/utils/capitalLetter';
+import { useDetails } from '@/store/useUserDetails';
+import { useModal } from '@/store/useRootModalStore';
+import httpService from '@/lib/httpService';
+import { capitalizeFLetter } from '@/utils/capitalLetter';
 import CustomButton from './customButton';
 import useCustomTheme from '@/hooks/useTheme';
-import { toaster } from '../ui/toaster';
-import { bus } from '@/helpers/services/bus';
+import { toaster } from '@/components/ui/toaster';
+import { bus } from '@/lib/bus';
 
 interface Props {
     isOrganizer: boolean,
@@ -142,24 +142,26 @@ function DeleteBtn(props: Props) {
     };
 
 
+    useModal({
+        open,
+        close: () => setOpen(false),
+        size: "xs",
+        children: (
+            <Flex onClick={handler} flexDirection={"row"} flexDir={"column"} width='100%' justifyContent={'center'} p={"4"} height='100%' alignItems={'center'} gap={3}>
+                <Image alt='delete' src='/images/deleteaccount.svg' />
+                <Text fontWeight={"700"} textAlign={'center'} fontSize={'20px'}>Delete {pathname?.includes("mydonation") ? "Fundraising" : isServices ? "Business" : isProduct ? "Product" : isRental ? "Rental" : "Event"}</Text>
+                <Text textAlign={'center'} fontSize={'14px'} >Are you sure you want to delete <span style={{ fontWeight: "bold" }} >{capitalizeFLetter(name)}</span>, this action cannot be undone.</Text>
+                <CustomButton borderRadius={"999px"} disabled={deleteEvent.isPending} onClick={handleDelete} isLoading={deleteEvent.isPending} fontSize={"14px"} width='100%' height='42px' backgroundColor='red' color="white" text={"Delete"} />
+                <CustomButton borderRadius={"999px"} onClick={() => setOpen(false)} backgroundColor={"white"} width='100%' height='42px' borderWidth={'1px'} color={primaryColor} borderColor={primaryColor} text={"Cancel"} />
+            </Flex>
+        ),
+    })
+
     return (
         <>
-            {/* {(isOrganizer || pathname?.includes("draft") || pathname?.includes("mydonation")) && ( */}
             <Flex w={"6"} h={"6"} onClick={openHandler} justifyContent={"center"} alignItems={"center"} pos={"absolute"} top={"-14px"} right={"-8px"} zIndex={"50"} bg={"#F2A09B66"} color={"#F50A0A"} rounded={"full"} >
                 <IoClose size={"14px"} />
             </Flex>
-            {/* )} */}
-            <ModalLayout open={open} trigger={true} close={() => setOpen(false)} size={"xs"} >
-                <Flex onClick={handler} flexDirection={"row"} flexDir={"column"} width='100%' justifyContent={'center'} p={"4"} height='100%' alignItems={'center'} gap={3}>
-                    <Image alt='delete' src='/images/deleteaccount.svg' />
-                    <Text fontWeight={"700"} textAlign={'center'} fontSize={'20px'}>Delete {pathname?.includes("mydonation") ? "Fundraising" : isServices ? "Business" : isProduct ? "Product" : isRental ? "Rental" : "Event"}</Text>
-                    <Text textAlign={'center'} fontSize={'14px'} >Are you sure you want to delete <span style={{ fontWeight: "bold" }} >{capitalizeFLetter(name)}</span>, this action cannot be undone.</Text>
-                    <CustomButton borderRadius={"999px"} disabled={deleteEvent.isPending} onClick={handleDelete} isLoading={deleteEvent.isPending} fontSize={"14px"} width='100%' height='42px' backgroundColor='red' color="white" text={"Delete"} />
-                    <CustomButton borderRadius={"999px"} onClick={() => setOpen(false)} backgroundColor={"white"} width='100%' height='42px' borderWidth={'1px'} color={primaryColor} borderColor={primaryColor} text={"Cancel"} />
-                </Flex>
-            </ModalLayout>
-
-            {/* <Button onClick={handleDelete} fontSize={pathname?.includes("mydonation") ? "12px" : "14px"} isLoading={deleteEvent.isLoading} color={"red"} isDisabled={deleteEvent.isLoading} bg={"transparent"} px={pathname?.includes("mydonation") ? "3" : "6"} >Delete  {pathname?.includes("mydonation") ? "Fundraising" : "Event"}</Button> */}
         </>
     )
 }

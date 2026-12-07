@@ -1,4 +1,4 @@
-import { FundraisingPage } from "@/components/pages" 
+import { FundraisingPage } from "@/features/fundraising" 
 
 
 export default function Page () {

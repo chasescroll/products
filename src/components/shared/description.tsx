@@ -1,6 +1,6 @@
 "use client"
-import { capitalizeFLetter } from '@/helpers/utils/capitalLetter'
-import { textLimit } from '@/helpers/utils/textlimit'
+import { capitalizeFLetter } from '@/utils/capitalLetter'
+import { textLimit } from '@/utils/textlimit'
 import useCustomTheme from '@/hooks/useTheme'
 import { Flex, Text } from '@chakra-ui/react'
 import React, { useState } from 'react'

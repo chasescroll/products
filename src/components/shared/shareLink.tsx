@@ -2,13 +2,13 @@
 import { Box, Button, Flex, Text } from "@chakra-ui/react";
 import React, { useState } from "react";
 import useCustomTheme from "@/hooks/useTheme";
-import { ShareType } from "@/helpers/models/share"; 
-import Qr_code from "../sharecomponents/Qr_code";
-import SendMesageModal from "../sharecomponents/send_to_app_user";
-import SendMessage from "../sharecomponents/sendMessageModal";
-import ModalLayout from "./modalLayout";
+import { ShareType } from "@/types/share";
+import Qr_code from "@/features/share/components/qrCode";
+import SendMesageModal from "@/features/share/components/sendToAppUser";
+import SendMessage from "@/features/share/components/sendMessageModal";
+import { useModal } from "@/store/useRootModalStore";
 import { HiOutlineShare } from "react-icons/hi";
-import { useColorMode } from "../ui/color-mode";
+import { useColorMode } from "@/components/ui/color-mode";
 
 interface Props {
   id: any;
@@ -59,7 +59,7 @@ function ShareEvent(props: Props) {
   const CloseModal = () => {
     setOpen(false);
     setTab(1);
-  };  
+  };
 
   const clickHandler = (event: any) => {
     event.stopPropagation();
@@ -68,13 +68,49 @@ function ShareEvent(props: Props) {
 
 
   const handler = (event: any) => {
-    event.stopPropagation(); 
+    event.stopPropagation();
   };
+
+  useModal({
+    open,
+    close: CloseModal,
+    closeBtn: tab === 3 ? false : true,
+    children: (
+      <Flex w={"full"} pos={"relative"} zIndex={"10"} bgColor={secondaryBackgroundColor} flexDir={"column"} gap={"3"} py={tab !== 3 ? "3" : "0px"} rounded={"lg"} >
+        {tab !== 3 && (
+          <Text textAlign={"center"} fontWeight={"semibold"} fontSize={"lg"} >
+            {tab === 1 ? "Share" : tab === 2 ? "Share with friends" : ""}
+          </Text>
+        )}
+        {tab === 1 && (
+          <SendMessage
+            data={data}
+            isprofile={isprofile}
+            type={props.type}
+            id={id}
+            click={setTab}
+            eventName={eventName}
+            affiliateID={affiliateID}
+          />
+        )}
+        {tab === 2 && (
+          <SendMesageModal
+            type={props.type}
+            isprofile={isprofile}
+            id={id}
+            onClose={CloseModal}
+            affiliateID={affiliateID}
+          />
+        )}
+        {tab === 3 && <Qr_code affiliateID={affiliateID} type={props?.type} data={data} close={CloseModal} id={id} />}
+      </Flex>
+    ),
+  });
 
   return (
     <Flex onClick={handler}>
       {!community && (
-        <Box 
+        <Box
           width={"fit-content"}
           zIndex={"5"}
           mt={size === "18px" ? "10px" : "0px"}
@@ -134,7 +170,7 @@ function ShareEvent(props: Props) {
                   justifyContent={"center"}
                   w={"24px"}
                   h={"24px"}
-                  rounded={"md"} 
+                  rounded={"md"}
                 >
                   {newbtn && (
                     <HiOutlineShare
@@ -171,44 +207,8 @@ function ShareEvent(props: Props) {
           <Text fontWeight={"500"} fontSize={"13px"} textAlign={"center"} color={"#5D70F9"} >Share</Text>
         </Button>
       )}
-
-      <ModalLayout
-        open={open}
-        trigger={true}
-        close={CloseModal}
-        closeBtn={tab === 3 ? false : true}
-      >
-        <Flex w={"full"} bgColor={secondaryBackgroundColor} flexDir={"column"} gap={"3"} py={tab !== 3 ? "3" : "0px"} rounded={"lg"} >
-          {tab !== 3 && (
-            <Text textAlign={"center"} fontWeight={"semibold"} fontSize={"lg"} >
-              {tab === 1 ? "Share" : tab === 2 ? "Share with friends" : ""}
-            </Text>
-          )}
-          {tab === 1 && (
-            <SendMessage
-              data={data}
-              isprofile={isprofile}
-              type={props.type}
-              id={id}
-              click={setTab}
-              eventName={eventName}
-              affiliateID={affiliateID}
-            />
-          )}
-          {tab === 2 && (
-            <SendMesageModal
-              type={props.type}
-              isprofile={isprofile}
-              id={id}
-              onClose={CloseModal}
-              affiliateID={affiliateID}
-            />
-          )}
-          {tab === 3 && <Qr_code affiliateID={affiliateID} type={props?.type} data={data} close={CloseModal} id={id} />}
-        </Flex>
-      </ModalLayout>
     </Flex>
   );
-} 
+}
 
 export default ShareEvent;

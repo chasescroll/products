@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Cookies from "js-cookie" 
 import useCustomTheme from "@/hooks/useTheme";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useColorMode } from "../ui/color-mode";
+import { useColorMode } from "@/components/ui/color-mode";
 
 
 export default function LogInSpinner() {

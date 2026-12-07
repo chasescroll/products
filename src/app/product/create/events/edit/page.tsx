@@ -1,4 +1,4 @@
-import { EditEventPage } from "@/components/pages"; 
+import { EditEventPage } from "@/features/createEvent"; 
 
 export default function EditEvent() {
     return ( 

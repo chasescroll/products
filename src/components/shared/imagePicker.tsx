@@ -1,13 +1,13 @@
 "use client"
-import { IMAGE_URL } from '@/helpers/services/urls';
-import { useImage } from '@/helpers/store/useImagePicker';
+import { IMAGE_URL } from '@/lib/legacyUrls';
+import { useImage } from '@/store/useImagePicker';
 import useCustomTheme from '@/hooks/useTheme';
 import { GallaryIcon, PictureIcon } from '@/svg';
 import { Box, Flex, Image, Text } from '@chakra-ui/react';
 import React, { useEffect, useRef, useState } from 'react';
 import { IoIosCloseCircle, IoMdAdd } from 'react-icons/io';
-import { toaster } from '../ui/toaster';
-import { convertAndCompressToPng } from '@/helpers/services/convertImage';
+import { toaster } from '@/components/ui/toaster';
+import { convertAndCompressToPng } from '@/lib/convertImage';
 
 export default function ImagePicker(
     {

@@ -1,5 +1,5 @@
 "use client"
-import { capitalizeFLetter } from '@/helpers/utils/capitalLetter';
+import { capitalizeFLetter } from '@/utils/capitalLetter';
 import useCustomTheme from '@/hooks/useTheme';
 import { Flex, Input, Text, Textarea } from '@chakra-ui/react';
 import React, { useEffect, useState } from 'react';

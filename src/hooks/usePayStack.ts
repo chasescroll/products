@@ -1,5 +1,5 @@
 import { toaster } from "@/components/ui/toaster";
-import httpService from "@/helpers/services/httpService";
+import httpService from "@/lib/httpService";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useState, useCallback } from "react";
 import { usePaystackPayment } from "react-paystack";

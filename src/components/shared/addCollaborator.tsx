@@ -15,23 +15,23 @@ import React, { useEffect, useState } from 'react'
 import { IoSearchOutline } from 'react-icons/io5'
 import { AxiosError, AxiosResponse } from 'axios'
 import { useRouter } from 'next/navigation'
-import InfiniteScrollerComponent from '@/hooks/infiniteScrollerComponent'
+import InfiniteScrollerComponent from '@/hooks/useInfiniteScroller'
 import useCustomTheme from "@/hooks/useTheme";
-import { IEventType } from '@/helpers/models/event'
-import { IUser } from '@/helpers/models/user'
-import { useColorMode } from '../ui/color-mode'
+import { IEventType } from '@/types/event'
+import { IUser } from '@/types/user'
+import { useColorMode } from '@/components/ui/color-mode'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import UserImage from './userImage'
-import { textLimit } from '@/helpers/utils/textlimit'
+import { textLimit } from '@/utils/textlimit'
 import CustomCheckbox from './customCheckbox'
-import httpService from '@/helpers/services/httpService'
-import { URLS } from '@/helpers/services/urls'
+import httpService from '@/lib/httpService'
+import { URLS } from '@/lib/legacyUrls'
 import CustomButton from './customButton'
 import { QuestionTwoIcon } from '@/svg'
-import ModalLayout from './modalLayout'
+import { useModal } from '@/store/useRootModalStore'
 import LoadingAnimation from './loadingAnimation'
-import useEventStore from '@/helpers/store/useCreateEventState'
-import { toaster } from '../ui/toaster'
+import useEventStore from '@/store/useCreateEventState'
+import { toaster } from '@/components/ui/toaster'
 
 type IProps = {
     btn?: boolean,
@@ -613,6 +613,155 @@ export default function CollaboratorBtn(props: IProps) {
         setSearch("")
     }
 
+    useModal({
+        open,
+        close: () => setOpen(false),
+        closeBtn: true,
+        children: (
+            <Flex flexDir={"column"} w={"full"} >
+                <Flex w={"full"} px={"6"} pt={"5"} bg={mainBackgroundColor} >
+                    <Box>
+                        <Text color={colorMode === 'light' ? "#121212" : headerTextColor} fontSize={"24px"} lineHeight={"31.25px"} fontWeight={"bold"} >Invite Collaborators</Text>
+                        <Text color={colorMode === 'light' ? "#626262" : bodyTextColor} lineHeight={"20.83px"} >Kindly select users to collaborate with on this event and assign roles.</Text>
+                    </Box>
+                </Flex>
+
+                <Flex px={"6"} py={"4"} flexDir={"column"} gap={"2"} bg={mainBackgroundColor}  >
+                    {update && (
+                        <Flex rounded={"lg"} w={"full"} bg={"#EFF1FE"} py={"3px"} px={"9px"} >
+                            <Button onClick={() => changeTabHandler(false)} _hover={{ backgroundColor: !tab ? "white" : "transparent" }} borderBottom={!tab ? "1px solid #5465E0" : ""} width={"45%"} bgColor={!tab ? "white" : "transparent"} h={"36px"} color={"#5465E0"} fontWeight={"medium"} fontSize={"sm"} >Network</Button>
+                            <Button onClick={() => changeTabHandler(true)} _hover={{ backgroundColor: tab ? "white" : "transparent" }} borderBottom={tab ? "1px solid #5465E0" : ""} width={"45%"} bgColor={tab ? "white" : "transparent"} h={"36px"} color={"#5465E0"} fontWeight={"medium"} fontSize={"sm"} >Collaborators</Button>
+                        </Flex>
+                    )}
+                    <InputGroup startElement={
+                        <Flex pl={"3"} >
+                            <IoSearchOutline size={"20px"} />
+                        </Flex>
+                    }>
+                        <Input value={search} onChange={(e) => setSearch(e.target.value)} type="search" h={"45px"} rounded={"full"} bgColor={mainBackgroundColor} placeholder='Search for users' />
+                    </InputGroup>
+                </Flex>
+                {addCollaborator && (
+                    <LoadingAnimation loading={isLoading} length={results.length} >
+                        <Flex flexDir={"column"} gap={"4"} maxH={btn ? "50vh" : "50vh"} pb={"4"} px={"5"} overflowY={"auto"} >
+                            <>
+                                {results?.map((item: IUser, index: number) => {
+                                    if (results.length === index + 1) {
+                                        return (
+                                            <Box key={index.toString()} width={"full"} ref={ref} >
+                                                <UserCard user={item} collaborators={value?.collaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId)} />
+                                            </Box>
+                                        )
+                                    } else {
+                                        return (
+                                            <Box key={index.toString()} width={"full"} >
+                                                <UserCard user={item} collaborators={value?.collaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId)} />
+                                            </Box>
+                                        )
+                                    }
+                                })}
+                            </>
+                        </Flex>
+                    </LoadingAnimation>
+                )}
+
+                {!addCollaborator && (
+                    <>
+                        {!tab && (
+                            <LoadingAnimation loading={isLoading} length={results.length} >
+                                <Flex flexDir={"column"} gap={"4"} maxH={btn ? "200px" : "300px"} pb={"4"} px={"5"} overflowY={"auto"} >
+                                    <>
+                                        {results?.map((item: IUser, index: number) => {
+                                            if (results.length === index + 1) {
+                                                return (
+                                                    <Box key={index.toString()} width={"full"} ref={ref} >
+                                                        <UserCard user={item} collaborators={value?.collaborators?.includes(item.userId) || value?.acceptedCollaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId) || value?.acceptedAdmins?.includes(item.userId)} />
+                                                    </Box>
+                                                )
+                                            } else {
+                                                return (
+                                                    <Box key={index.toString()} width={"full"} >
+                                                        <UserCard user={item} collaborators={value?.collaborators?.includes(item.userId) || value?.acceptedCollaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId) || value?.acceptedAdmins?.includes(item.userId)} />
+                                                    </Box>
+                                                )
+                                            }
+                                        })}
+                                    </>
+                                </Flex>
+                            </LoadingAnimation>
+                        )}
+
+                        {tab && (
+                            <>
+                                {(data?.admins && data?.collaborators && data?.acceptedAdmins && data?.acceptedCollaborators) && (
+                                    <>
+                                        {(data?.admins?.length > 0 || data.collaborators.length > 0 || data.acceptedAdmins.length > 0 || data.acceptedCollaborators.length > 0) ? (
+                                            <>
+                                                {search ? (
+                                                    <Flex flexDir={"column"} gap={"4"} maxH={"250px"} pb={"4"} px={"5"} overflowY={"auto"} >
+                                                        {data?.admins?.filter((item: IUser) => item.firstName?.toLowerCase().includes(search?.toLowerCase()) || item.lastName?.toLowerCase().includes(search?.toLowerCase()) || item.email?.toLowerCase().includes(search?.toLowerCase()) || item.username?.toLowerCase().includes(search?.toLowerCase()))?.map((item, index) => (
+                                                            <UserCard user={item} collaborators={value?.collaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId)} key={index.toString()} />
+                                                        ))}
+                                                        {data?.collaborators?.filter((item: IUser) => item.firstName?.toLowerCase().includes(search?.toLowerCase()) || item.lastName?.toLowerCase().includes(search?.toLowerCase()) || item.email?.toLowerCase().includes(search?.toLowerCase()) || item.username?.toLowerCase().includes(search?.toLowerCase()))?.map((item, index) => (
+                                                            <UserCard user={item} collaborators={value?.collaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId)} key={index.toString()} />
+                                                        ))}
+                                                    </Flex>
+                                                ) : (
+                                                    <Flex flexDir={"column"} gap={"4"} maxH={"250px"} pb={"4"} px={"5"} overflowY={"auto"} >
+                                                        {data?.admins?.map((item, index) => (
+                                                            <UserCard collaborator={true} user={item} collaborators={value?.collaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId)} key={index.toString()} />
+                                                        ))}
+                                                        {data?.collaborators?.map((item, index) => (
+                                                            <UserCard collaborator={true} user={item} collaborators={value?.collaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId)} key={index.toString()} />
+                                                        ))}
+                                                        {data?.acceptedAdmins?.map((item, index) => (
+                                                            <UserCard collaborator={true} active={true} user={item} collaborators={value?.acceptedCollaborators?.includes(item.userId)} admin={value?.acceptedAdmins?.includes(item.userId)} key={index.toString()} />
+                                                        ))}
+                                                        {data?.acceptedCollaborators?.map((item, index) => (
+                                                            <UserCard collaborator={true} active={true} user={item} collaborators={value?.acceptedCollaborators?.includes(item.userId)} admin={value?.acceptedAdmins?.includes(item.userId)} key={index.toString()} />
+                                                        ))}
+                                                    </Flex>
+                                                )}
+                                            </>
+                                        ) : (
+                                            <Flex flexDir={"column"} gap={"4"} maxH={"250px"} h={"full"} justifyContent={"center"} alignItems={"center"} pb={"4"} px={"5"} overflowY={"auto"} >
+                                                <Text lineHeight={"20.83px"} >You don’t have any collaborators for this event, please go to your <span style={{ fontWeight: "bold" }} >network tab</span> to select collaborators </Text>
+                                            </Flex>
+                                        )}
+                                    </>
+                                )}
+                            </>
+                        )}
+                    </>
+                )}
+
+                {update && (
+                    <Box paddingX={'6'} position={"sticky"} bottom={"0px"} shadow='lg' bg={mainBackgroundColor} py={'20px'} >
+                        <CustomButton text={tab ? 'Update Role' : 'Assign Role'} disable={(value?.admins?.length === data?.admins?.length) && (value?.collaborators?.length === data?.collaborators?.length) && (value?.acceptedAdmins?.length === data?.acceptedAdmins?.length) && (value?.acceptedCollaborators?.length === data?.acceptedCollaborators?.length)} isLoading={updateUserEvent?.isPending} onClick={() => updateEventCollaboration({ admins: value?.admins, collaborators: value?.collaborators, id: value?.id, acceptedAdmins: value?.acceptedAdmins, acceptedCollaborators: value?.acceptedCollaborators })} width='100%' height='50px' bg='brand.chasescrollButtonBlue' color={'white'} />
+                    </Box>
+                )}
+
+                {!update && (
+                    <Box paddingX={'6'} roundedBottom={"12px"} position={"sticky"} bottom={"0px"} shadow='lg' bg={mainBackgroundColor} py={'20px'} >
+                        <CustomButton borderRadius={"999px"} text='Send invite' onClick={() => setOpen(false)} width='100%' height='50px' />
+                    </Box>
+                )}
+            </Flex>
+        ),
+    })
+
+    useModal({
+        open: show,
+        close: () => setShow(false),
+        title: "Adding Collaborator",
+        children: (
+            <Box px={"6"} pb={"6"} >
+                <Text color={"gray.500"} >{"Event owners can manage individual and team access to the event dashboard. When you make someone an Admin to your event, they have full access to your event dashboard such as attendees lists, ticket sales, transactions and also the event scanner to assist with scanning the tickets at the event. "}</Text>
+                <Text mt={"6"} color={"gray.500"} >{"When you make them volunteers, they can only have access to the event scanner in order to assist with validating and checking in attendee’s tickets using their mobile phone camera."}</Text>
+            </Box>
+        ),
+    })
+
     return (
         <>
             {update && (
@@ -644,145 +793,6 @@ export default function CollaboratorBtn(props: IProps) {
                     </Flex>
                 </Flex>
             )}
-            <ModalLayout open={open} close={() => setOpen(false)} closeBtn={true} trigger={true}  >
-                <Flex flexDir={"column"} w={"full"} >
-                    <Flex w={"full"} px={"6"} pt={"5"} bg={mainBackgroundColor} >
-                        <Box>
-                            <Text color={colorMode === 'light' ? "#121212" : headerTextColor} fontSize={"24px"} lineHeight={"31.25px"} fontWeight={"bold"} >Invite Collaborators</Text>
-                            <Text color={colorMode === 'light' ? "#626262" : bodyTextColor} lineHeight={"20.83px"} >Kindly select users to collaborate with on this event and assign roles.</Text>
-                        </Box>
-                    </Flex>
-
-                    <Flex px={"6"} py={"4"} flexDir={"column"} gap={"2"} bg={mainBackgroundColor}  >
-                        {update && (
-                            <Flex rounded={"lg"} w={"full"} bg={"#EFF1FE"} py={"3px"} px={"9px"} >
-                                <Button onClick={() => changeTabHandler(false)} _hover={{ backgroundColor: !tab ? "white" : "transparent" }} borderBottom={!tab ? "1px solid #5465E0" : ""} width={"45%"} bgColor={!tab ? "white" : "transparent"} h={"36px"} color={"#5465E0"} fontWeight={"medium"} fontSize={"sm"} >Network</Button>
-                                <Button onClick={() => changeTabHandler(true)} _hover={{ backgroundColor: tab ? "white" : "transparent" }} borderBottom={tab ? "1px solid #5465E0" : ""} width={"45%"} bgColor={tab ? "white" : "transparent"} h={"36px"} color={"#5465E0"} fontWeight={"medium"} fontSize={"sm"} >Collaborators</Button>
-                            </Flex>
-                        )}
-                        <InputGroup startElement={
-                            <Flex pl={"3"} >
-                                <IoSearchOutline size={"20px"} />
-                            </Flex>
-                        }>
-                            <Input value={search} onChange={(e) => setSearch(e.target.value)} type="search" h={"45px"} rounded={"full"} bgColor={mainBackgroundColor} placeholder='Search for users' />
-                        </InputGroup>
-                    </Flex>
-                    {addCollaborator && (
-                        <LoadingAnimation loading={isLoading} length={results.length} >
-                            <Flex flexDir={"column"} gap={"4"} maxH={btn ? "50vh" : "50vh"} pb={"4"} px={"5"} overflowY={"auto"} >
-                                <>
-                                    {results?.map((item: IUser, index: number) => {
-                                        if (results.length === index + 1) {
-                                            return (
-                                                <Box key={index.toString()} width={"full"} ref={ref} >
-                                                    <UserCard user={item} collaborators={value?.collaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId)} />
-                                                </Box>
-                                            )
-                                        } else {
-                                            return (
-                                                <Box key={index.toString()} width={"full"} >
-                                                    <UserCard user={item} collaborators={value?.collaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId)} />
-                                                </Box>
-                                            )
-                                        }
-                                    })}
-                                </>
-                            </Flex>
-                        </LoadingAnimation>
-                    )}
-
-                    {!addCollaborator && (
-                        <>
-                            {!tab && (
-                                <LoadingAnimation loading={isLoading} length={results.length} >
-                                    <Flex flexDir={"column"} gap={"4"} maxH={btn ? "200px" : "300px"} pb={"4"} px={"5"} overflowY={"auto"} >
-                                        <>
-                                            {results?.map((item: IUser, index: number) => {
-                                                if (results.length === index + 1) {
-                                                    return (
-                                                        <Box key={index.toString()} width={"full"} ref={ref} >
-                                                            <UserCard user={item} collaborators={value?.collaborators?.includes(item.userId) || value?.acceptedCollaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId) || value?.acceptedAdmins?.includes(item.userId)} />
-                                                        </Box>
-                                                    )
-                                                } else {
-                                                    return (
-                                                        <Box key={index.toString()} width={"full"} >
-                                                            <UserCard user={item} collaborators={value?.collaborators?.includes(item.userId) || value?.acceptedCollaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId) || value?.acceptedAdmins?.includes(item.userId)} />
-                                                        </Box>
-                                                    )
-                                                }
-                                            })}
-                                        </>
-                                    </Flex>
-                                </LoadingAnimation>
-                            )}
-
-                            {tab && (
-                                <>
-                                    {(data?.admins && data?.collaborators && data?.acceptedAdmins && data?.acceptedCollaborators) && (
-                                        <>
-                                            {(data?.admins?.length > 0 || data.collaborators.length > 0 || data.acceptedAdmins.length > 0 || data.acceptedCollaborators.length > 0) ? (
-                                                <>
-                                                    {search ? (
-                                                        <Flex flexDir={"column"} gap={"4"} maxH={"250px"} pb={"4"} px={"5"} overflowY={"auto"} >
-                                                            {data?.admins?.filter((item: IUser) => item.firstName?.toLowerCase().includes(search?.toLowerCase()) || item.lastName?.toLowerCase().includes(search?.toLowerCase()) || item.email?.toLowerCase().includes(search?.toLowerCase()) || item.username?.toLowerCase().includes(search?.toLowerCase()))?.map((item, index) => (
-                                                                <UserCard user={item} collaborators={value?.collaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId)} key={index.toString()} />
-                                                            ))}
-                                                            {data?.collaborators?.filter((item: IUser) => item.firstName?.toLowerCase().includes(search?.toLowerCase()) || item.lastName?.toLowerCase().includes(search?.toLowerCase()) || item.email?.toLowerCase().includes(search?.toLowerCase()) || item.username?.toLowerCase().includes(search?.toLowerCase()))?.map((item, index) => (
-                                                                <UserCard user={item} collaborators={value?.collaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId)} key={index.toString()} />
-                                                            ))}
-                                                        </Flex>
-                                                    ) : (
-                                                        <Flex flexDir={"column"} gap={"4"} maxH={"250px"} pb={"4"} px={"5"} overflowY={"auto"} >
-                                                            {data?.admins?.map((item, index) => (
-                                                                <UserCard collaborator={true} user={item} collaborators={value?.collaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId)} key={index.toString()} />
-                                                            ))}
-                                                            {data?.collaborators?.map((item, index) => (
-                                                                <UserCard collaborator={true} user={item} collaborators={value?.collaborators?.includes(item.userId)} admin={value?.admins?.includes(item.userId)} key={index.toString()} />
-                                                            ))}
-                                                            {data?.acceptedAdmins?.map((item, index) => (
-                                                                <UserCard collaborator={true} active={true} user={item} collaborators={value?.acceptedCollaborators?.includes(item.userId)} admin={value?.acceptedAdmins?.includes(item.userId)} key={index.toString()} />
-                                                            ))}
-                                                            {data?.acceptedCollaborators?.map((item, index) => (
-                                                                <UserCard collaborator={true} active={true} user={item} collaborators={value?.acceptedCollaborators?.includes(item.userId)} admin={value?.acceptedAdmins?.includes(item.userId)} key={index.toString()} />
-                                                            ))}
-                                                        </Flex>
-                                                    )}
-                                                </>
-                                            ) : (
-                                                <Flex flexDir={"column"} gap={"4"} maxH={"250px"} h={"full"} justifyContent={"center"} alignItems={"center"} pb={"4"} px={"5"} overflowY={"auto"} >
-                                                    <Text lineHeight={"20.83px"} >You don’t have any collaborators for this event, please go to your <span style={{ fontWeight: "bold" }} >network tab</span> to select collaborators </Text>
-                                                </Flex>
-                                            )}
-                                        </>
-                                    )}
-                                </>
-                            )}
-                        </>
-                    )}
-
-                    {update && (
-                        <Box paddingX={'6'} position={"sticky"} bottom={"0px"} shadow='lg' bg={mainBackgroundColor} py={'20px'} >
-                            <CustomButton text={tab ? 'Update Role' : 'Assign Role'} disable={(value?.admins?.length === data?.admins?.length) && (value?.collaborators?.length === data?.collaborators?.length) && (value?.acceptedAdmins?.length === data?.acceptedAdmins?.length) && (value?.acceptedCollaborators?.length === data?.acceptedCollaborators?.length)} isLoading={updateUserEvent?.isPending} onClick={() => updateEventCollaboration({ admins: value?.admins, collaborators: value?.collaborators, id: value?.id, acceptedAdmins: value?.acceptedAdmins, acceptedCollaborators: value?.acceptedCollaborators })} width='100%' height='50px' bg='brand.chasescrollButtonBlue' color={'white'} />
-                        </Box>
-                    )}
-
-                    {!update && (
-                        <Box paddingX={'6'} roundedBottom={"12px"} position={"sticky"} bottom={"0px"} shadow='lg' bg={mainBackgroundColor} py={'20px'} >
-                            <CustomButton borderRadius={"999px"} text='Send invite' onClick={() => setOpen(false)} width='100%' height='50px' />
-                        </Box>
-                    )}
-                </Flex>
-            </ModalLayout>
-
-
-            <ModalLayout open={show} close={() => setShow(false)} trigger={true} title={"Adding Collaborator"}>
-                <Box px={"6"} pb={"6"} >
-                    <Text color={"gray.500"} >{"Event owners can manage individual and team access to the event dashboard. When you make someone an Admin to your event, they have full access to your event dashboard such as attendees lists, ticket sales, transactions and also the event scanner to assist with scanning the tickets at the event. "}</Text>
-                    <Text mt={"6"} color={"gray.500"} >{"When you make them volunteers, they can only have access to the event scanner in order to assist with validating and checking in attendee’s tickets using their mobile phone camera."}</Text>
-                </Box>
-            </ModalLayout>
         </>
     )
 }
