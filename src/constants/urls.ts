@@ -10,35 +10,14 @@ export const requiredEnv = (value: string | undefined, name: string): string => 
 };
 
 export const BASE_URLS = {
-    API: requiredEnv(process.env.NEXT_PUBLIC_BASE_URL, "NEXT_PUBLIC_BASE_URL"),
-    AWS_RESOURCE: requiredEnv(
-        process.env.NEXT_PUBLIC_AWS_BASE_URL,
-        "NEXT_PUBLIC_AWS_BASE_URL"
-    ),
-    DASHBOARD: requiredEnv(
-        process.env.NEXT_PUBLIC_DASHBOARDPAGE_URL,
-        "NEXT_PUBLIC_DASHBOARDPAGE_URL"
-    ),
-    EVENT_PAGE: requiredEnv(
-        process.env.NEXT_PUBLIC_EVENTPAGE_URL,
-        "NEXT_PUBLIC_EVENTPAGE_URL"
-    ),
-    IMAGE: requiredEnv(
-        process.env.NEXT_PUBLIC_RESOURCE_URL,
-        "NEXT_PUBLIC_RESOURCE_URL"
-    ),
-    LANDING: requiredEnv(
-        process.env.NEXT_PUBLIC_LANDINGPAGE_URL,
-        "NEXT_PUBLIC_LANDINGPAGE_URL"
-    ),
-    SHARE: requiredEnv(
-        process.env.NEXT_PUBLIC_SHAREPAGE_URL,
-        "NEXT_PUBLIC_SHAREPAGE_URL"
-    ),
-    WEBSITE: requiredEnv(
-        process.env.NEXT_PUBLIC_WEBSITE_DOMAIN,
-        "NEXT_PUBLIC_WEBSITE_DOMAIN"
-    ),
+    API: process.env.NEXT_PUBLIC_BASE_URL || "",
+    AWS_RESOURCE: process.env.NEXT_PUBLIC_AWS_BASE_URL || "",
+    DASHBOARD: process.env.NEXT_PUBLIC_DASHBOARDPAGE_URL || "",
+    EVENT_PAGE: process.env.NEXT_PUBLIC_EVENTPAGE_URL || "",
+    IMAGE: process.env.NEXT_PUBLIC_RESOURCE_URL || "",
+    LANDING: process.env.NEXT_PUBLIC_LANDINGPAGE_URL || "",
+    SHARE: process.env.NEXT_PUBLIC_SHAREPAGE_URL || "",
+    WEBSITE: process.env.NEXT_PUBLIC_WEBSITE_DOMAIN || "",
 } as const;
 
 // ── Helpers ──
