@@ -5,14 +5,14 @@ import { usePathname } from 'next/navigation';
 import React, { useState } from 'react'
 import { IoClose } from 'react-icons/io5';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useDetails } from '@/helpers/store/useUserDetails';
-import { useModal } from '@/helpers/store/useRootModalStore';
-import httpService from '@/helpers/services/httpService';
-import { capitalizeFLetter } from '@/helpers/utils/capitalLetter';
+import { useDetails } from '@/store/useUserDetails';
+import { useModal } from '@/store/useRootModalStore';
+import httpService from '@/lib/httpService';
+import { capitalizeFLetter } from '@/utils/capitalLetter';
 import CustomButton from './customButton';
 import useCustomTheme from '@/hooks/useTheme';
-import { toaster } from '../ui/toaster';
-import { bus } from '@/helpers/services/bus';
+import { toaster } from '@/components/ui/toaster';
+import { bus } from '@/lib/bus';
 
 interface Props {
     isOrganizer: boolean,

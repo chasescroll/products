@@ -4,15 +4,15 @@ import { KisokIcon, NotificationIcon, SidebarEventIcon, SidebarHomeIcon, Sidebar
 import { Flex, Box, Image, Switch, Spinner, Text, Button } from "@chakra-ui/react";
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, Suspense, useState } from "react";
-import { UserImage } from "../shared";
-import { useModal } from "@/helpers/store/useRootModalStore";
+import { UserImage } from "@/components/shared";
+import { useModal } from "@/store/useRootModalStore";
 import { Warning2 } from 'iconsax-react';
-import { useColorMode } from "../ui/color-mode";
+import { useColorMode } from "@/components/ui/color-mode";
 import useGetUser from "@/hooks/useGetUser";
-import { DASHBOARDPAGE_URL, LANDINGPAGE_URL } from "@/helpers/services/urls";
+import { DASHBOARDPAGE_URL, LANDINGPAGE_URL } from "@/lib/legacyUrls";
 import Cookies from "js-cookie"
 import { Login, LoginTwo } from "@/svg";
-import { IUser } from "@/helpers/models/user";
+import { IUser } from "@/types/user";
 
 export default function SideBar({ count, isLoading, user }: { count: string, isLoading: boolean, user: IUser }) {
 

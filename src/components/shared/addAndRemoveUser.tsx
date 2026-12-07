@@ -5,10 +5,10 @@ import { AxiosError, AxiosResponse } from 'axios'
 import React, { useState } from 'react'
 import useCustomTheme from "@/hooks/useTheme";
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import httpService from '@/helpers/services/httpService';
-import { URLS } from '@/helpers/services/urls';
+import httpService from '@/lib/httpService';
+import { URLS } from '@/lib/legacyUrls';
 import { AddProfileIcon } from '@/svg';
-import { toaster } from '../ui/toaster';
+import { toaster } from '@/components/ui/toaster';
 
 interface Props {
     name: string,

@@ -1,19 +1,19 @@
 "use client"
-import httpService from '@/helpers/services/httpService';
-import usePaystackStore from '@/helpers/store/usePaystack';
-import { useDetails } from '@/helpers/store/useUserDetails';
+import httpService from '@/lib/httpService';
+import usePaystackStore from '@/store/usePaystack';
+import { useDetails } from '@/store/useUserDetails';
 import useCustomTheme from '@/hooks/useTheme';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react'
 import { usePaystackPayment } from "react-paystack";
-import { useModal } from '@/helpers/store/useRootModalStore';
+import { useModal } from '@/store/useRootModalStore';
 import LoadingAnimation from './loadingAnimation';
 import { Flex, Text } from '@chakra-ui/react';
 import { SuccessIcon } from '@/svg';
 import CustomButton from './customButton';
-import useModalStore from '@/helpers/store/useModalSwitch';
-import { toaster } from '../ui/toaster';
+import useModalStore from '@/store/useModalSwitch';
+import { toaster } from '@/components/ui/toaster';
 
 interface IMessage {
     donation: boolean,
@@ -162,29 +162,25 @@ function Fundpaystack(props: Props) {
     });
 
     const onSuccess = (reference: any) => {
-
-        console.log("success");
-        
-        // setOpen(true) 
-        // if (fund) {
-        //     payStackFundMutation.mutate(reference?.reference)
-        // } else {
-            // payStackMutation.mutate(reference?.reference)
-        // }
+        setOpen(true)
+        if (fund) {
+            payStackFundMutation.mutate(reference?.reference)
+        } else {
+            payStackMutation.mutate(reference?.reference)
+        }
+        setHasInitialized(false)
     };
 
 
     // you can call this function anything
     const onClose = () => {
+        setHasInitialized(false)
         setConfig({
             email: "",
             amount: 0,
             reference: "",
             publicKey: PAYSTACK_KEY,
         })
-
-        console.log("ended");
-        
     }
 
     React.useEffect(() => {
@@ -192,10 +188,10 @@ function Fundpaystack(props: Props) {
           config?.reference &&
           config?.email &&
           config?.amount &&
-          config?.publicKey&&
+          config?.publicKey &&
           !hasInitialized
         ) {
-          initializePayment(onSuccess, onClose);
+          initializePayment({ onSuccess, onClose });
           setHasInitialized(true)
         }
       }, [config]);
@@ -204,8 +200,8 @@ function Fundpaystack(props: Props) {
     const { setShowModal } = useModalStore((state) => state);
 
     const clickHandler = () => {
-        if (message?.product) {
-            push(`/dashboard/kisok/details-order/${id}`)
+        if (message?.product && id) {
+            push(`/product/details/kiosk/order/${id}`)
         } else if (message?.event) {
             setShowModal(true)
         }

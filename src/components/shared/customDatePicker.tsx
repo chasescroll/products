@@ -1,6 +1,6 @@
 "use client"
 import { Flex, Text } from "@chakra-ui/react";
-import { toaster } from '../ui/toaster';
+import { toaster } from '@/components/ui/toaster';
 import useCustomTheme from '@/hooks/useTheme';
 import { ClockIcon, DateCalendar, MultiSectionDigitalClock, TimeClock } from '@mui/x-date-pickers';
 import { DigitalClock } from '@mui/x-date-pickers/DigitalClock';
@@ -8,11 +8,11 @@ import { useEffect, useState } from "react";
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs, { Dayjs } from 'dayjs';
-import { useModal } from "@/helpers/store/useRootModalStore";
+import { useModal } from "@/store/useRootModalStore";
 import CustomButton from "./customButton";
-import { dateFormat, dateFormatDashboad, dateTimeFormat, timeFormat } from "@/helpers/utils/dateFormat";
+import { dateFormat, dateFormatDashboad, dateTimeFormat, timeFormat } from "@/utils/dateFormat";
 import { CalendarIcon } from "@/svg";
-import { useColorMode } from "../ui/color-mode";
+import { useColorMode } from "@/components/ui/color-mode";
 
 interface IProps {
     name: Array<string>;

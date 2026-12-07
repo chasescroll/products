@@ -1,0 +1,314 @@
+"use client";
+import React, { useState } from "react";
+import { Badge, Box, Flex, Image, Text } from "@chakra-ui/react";
+import { useParams, useRouter } from "next/navigation";
+import { IoIosArrowBack } from "react-icons/io";
+import { FiCalendar, FiMapPin, FiMinus, FiPlus } from "react-icons/fi";
+import { Star1 } from "iconsax-react";
+import useCustomTheme from "@/hooks/useTheme";
+import { useFetchData } from "@/hooks/useFetchData";
+import { API_ENDPOINTS } from "@/constants/urls";
+import { IRental } from "@/types/product";
+import { useDetails } from "@/store/useUserDetails";
+import {
+    ChatBtn,
+    CustomButton,
+    LoadingAnimation,
+    ShareLink,
+    UserImage,
+} from "@/components/shared";
+import ReviewsSection from "@/features/kiosk/components/reviewsSection";
+import { IMAGE_URL } from "@/lib/legacyUrls";
+import { capitalizeFLetter } from "@/utils/capitalLetter";
+import { formatNumber } from "@/utils/numberFormat";
+
+export default function RentalDetailPage() {
+    const params = useParams();
+    const slug = String(params?.slug || "");
+    const router = useRouter();
+    const { userId } = useDetails((state) => state);
+    const {
+        secondaryBackgroundColor,
+        headerTextColor,
+        bodyTextColor,
+        primaryColor,
+        borderColor,
+    } = useCustomTheme();
+
+    const [activeImg, setActiveImg] = useState(0);
+    const [duration, setDuration] = useState(1);
+
+    const { data, isLoading } = useFetchData<any>({
+        name: `kiosk-rental-detail-${slug}`,
+        endpoint: API_ENDPOINTS.RENTALS.SEARCH,
+        params: { id: slug },
+        enable: Boolean(slug),
+    });
+
+    const rental: IRental | undefined = data?.content?.[0] || data;
+    const isOwner = rental?.creator?.userId === userId;
+    const images = (rental?.images || []).filter(Boolean);
+    const unitLabel =
+        rental?.frequency?.toLowerCase() === "hourly" ? "hour" : "day";
+    const maxDuration = Math.max(1, Number(rental?.maximiumNumberOfDays || 30));
+
+    const resolveSrc = (img?: string) =>
+        !img ? "" : img.startsWith("http") ? img : `${IMAGE_URL}${img}`;
+
+    return (
+        <Flex w={"full"} justifyContent={"center"} px={["4", "6", "8"]} py={"6"}>
+            <Flex w={"full"} maxW={"1140px"} flexDir={"column"} gap={"6"}>
+                <Flex alignItems={"center"} justifyContent={"space-between"}>
+                    <Flex
+                        as={"button"}
+                        onClick={() => router.back()}
+                        alignItems={"center"}
+                        gap={"2"}
+                        cursor={"pointer"}
+                        fontWeight={"600"}
+                        fontSize={"14px"}
+                    >
+                        <Flex
+                            w={"38px"}
+                            h={"38px"}
+                            rounded={"full"}
+                            bgColor={secondaryBackgroundColor}
+                            alignItems={"center"}
+                            justifyContent={"center"}
+                        >
+                            <IoIosArrowBack size={"18px"} />
+                        </Flex>
+                        <Text>Back to Rentals</Text>
+                    </Flex>
+                    {rental && (
+                        <ShareLink
+                            data={rental}
+                            type="RENTAL"
+                            id={rental.id}
+                            showText={false}
+                        />
+                    )}
+                </Flex>
+
+                <LoadingAnimation loading={isLoading}>
+                    {rental && (
+                        <Flex flexDir={"column"} gap={"8"}>
+                            <Flex gap={"8"} flexDir={["column", "column", "row"]}>
+                                <Flex flex={"1.1"} flexDir={"column"} gap={"3"}>
+                                    <Box
+                                        w={"full"}
+                                        h={["280px", "360px", "440px"]}
+                                        rounded={"24px"}
+                                        overflow={"hidden"}
+                                        bgColor={secondaryBackgroundColor}
+                                        borderWidth={"1px"}
+                                        borderColor={borderColor}
+                                    >
+                                        {images[activeImg] && (
+                                            <Image
+                                                src={resolveSrc(images[activeImg])}
+                                                alt={rental.name}
+                                                w={"full"}
+                                                h={"full"}
+                                                objectFit={"cover"}
+                                            />
+                                        )}
+                                    </Box>
+                                    {images.length > 1 && (
+                                        <Flex gap={"2.5"} overflowX={"auto"}>
+                                            {images.map((img, i) => (
+                                                <Box
+                                                    key={i}
+                                                    onClick={() => setActiveImg(i)}
+                                                    w={"76px"}
+                                                    h={"76px"}
+                                                    rounded={"14px"}
+                                                    overflow={"hidden"}
+                                                    borderWidth={"2px"}
+                                                    borderColor={
+                                                        activeImg === i
+                                                            ? primaryColor
+                                                            : "transparent"
+                                                    }
+                                                    cursor={"pointer"}
+                                                    flexShrink={0}
+                                                >
+                                                    <Image
+                                                        src={resolveSrc(img)}
+                                                        alt={`thumb-${i}`}
+                                                        w={"full"}
+                                                        h={"full"}
+                                                        objectFit={"cover"}
+                                                    />
+                                                </Box>
+                                            ))}
+                                        </Flex>
+                                    )}
+                                </Flex>
+
+                                <Flex flex={"1"} flexDir={"column"} gap={"4"}>
+                                    <Flex gap={"2"} flexWrap={"wrap"}>
+                                        {rental.category && (
+                                            <Badge colorPalette={"purple"} rounded={"full"} px={"3"} py={"1"}>
+                                                {capitalizeFLetter(
+                                                    rental.category.replaceAll("_", " ")
+                                                )}
+                                            </Badge>
+                                        )}
+                                        <Badge colorPalette={"blue"} rounded={"full"} px={"3"} py={"1"}>
+                                            Max {maxDuration} {unitLabel}(s)
+                                        </Badge>
+                                    </Flex>
+
+                                    <Text
+                                        fontSize={["22px", "26px", "30px"]}
+                                        fontWeight={"800"}
+                                        color={headerTextColor}
+                                        lineHeight={"1.2"}
+                                    >
+                                        {capitalizeFLetter(rental.name)}
+                                    </Text>
+
+                                    <Flex alignItems={"center"} gap={"4"} flexWrap={"wrap"}>
+                                        <Flex alignItems={"center"} gap={"1.5"}>
+                                            <Star1 size={"18"} color="#F59E0B" variant="Bold" />
+                                            <Text fontWeight={"700"} fontSize={"14px"}>
+                                                {Number(rental.rating || 0).toFixed(1)}
+                                            </Text>
+                                        </Flex>
+                                        {rental?.location?.state && (
+                                            <Flex alignItems={"center"} gap={"1"} color={bodyTextColor} fontSize={"13px"}>
+                                                <FiMapPin size={"14px"} />
+                                                <Text>
+                                                    {rental.location.locationDetails ||
+                                                        rental.location.state}
+                                                </Text>
+                                            </Flex>
+                                        )}
+                                    </Flex>
+
+                                    <Text fontSize={["24px", "28px"]} fontWeight={"800"} color={primaryColor}>
+                                        {formatNumber(rental.price || 0)}
+                                        <span style={{ fontSize: "14px", fontWeight: 500, color: bodyTextColor }}>
+                                            {" "}
+                                            / {unitLabel}
+                                        </span>
+                                    </Text>
+
+                                    <Text fontSize={"14px"} color={bodyTextColor} lineHeight={"1.6"}>
+                                        {rental.description}
+                                    </Text>
+
+                                    {!isOwner ? (
+                                        <Flex gap={"3"} alignItems={"center"} pt={"2"} flexWrap={"wrap"}>
+                                            <Flex
+                                                alignItems={"center"}
+                                                gap={"3"}
+                                                borderWidth={"1px"}
+                                                borderColor={borderColor}
+                                                rounded={"full"}
+                                                px={"3.5"}
+                                                h={"46px"}
+                                            >
+                                                <Box
+                                                    as={"button"}
+                                                    cursor={"pointer"}
+                                                    onClick={() =>
+                                                        setDuration((d) => Math.max(1, d - 1))
+                                                    }
+                                                >
+                                                    <FiMinus />
+                                                </Box>
+                                                <Text fontWeight={"700"} fontSize={"13px"}>
+                                                    {duration} {unitLabel}(s)
+                                                </Text>
+                                                <Box
+                                                    as={"button"}
+                                                    cursor={"pointer"}
+                                                    onClick={() =>
+                                                        setDuration((d) =>
+                                                            Math.min(maxDuration, d + 1)
+                                                        )
+                                                    }
+                                                >
+                                                    <FiPlus />
+                                                </Box>
+                                            </Flex>
+
+                                            <CustomButton
+                                                flex={"1"}
+                                                minW={"200px"}
+                                                height={"48px"}
+                                                borderRadius={"full"}
+                                                onClick={() =>
+                                                    router.push(
+                                                        `/product/details/rental/${slug}/address?frequency=${duration}`
+                                                    )
+                                                }
+                                                text={
+                                                    <Flex alignItems={"center"} gap={"2"}>
+                                                        <FiCalendar size={"16px"} />
+                                                        <Text>
+                                                            Request Rental •{" "}
+                                                            {formatNumber(
+                                                                Number(rental.price || 0) * duration
+                                                            )}
+                                                        </Text>
+                                                    </Flex>
+                                                }
+                                            />
+                                        </Flex>
+                                    ) : (
+                                        <CustomButton
+                                            text={"Edit Rental"}
+                                            height={"46px"}
+                                            borderRadius={"full"}
+                                            onClick={() =>
+                                                router.push(
+                                                    `/product/create/rental/edit?id=${rental.id}`
+                                                )
+                                            }
+                                        />
+                                    )}
+
+                                    {rental.creator && (
+                                        <Flex
+                                            mt={"2"}
+                                            p={"4"}
+                                            rounded={"20px"}
+                                            bgColor={secondaryBackgroundColor}
+                                            justifyContent={"space-between"}
+                                            alignItems={"center"}
+                                        >
+                                            <Flex alignItems={"center"} gap={"3"}>
+                                                <UserImage size={"sm"} user={rental.creator} />
+                                                <Flex flexDir={"column"}>
+                                                    <Text fontSize={"11px"} color={bodyTextColor}>
+                                                        Rental Owner
+                                                    </Text>
+                                                    <Text fontSize={"14px"} fontWeight={"700"}>
+                                                        {rental.creator.firstName}{" "}
+                                                        {rental.creator.lastName}
+                                                    </Text>
+                                                </Flex>
+                                            </Flex>
+                                            {!isOwner && rental.creator.userId && (
+                                                <ChatBtn userId={rental.creator.userId} />
+                                            )}
+                                        </Flex>
+                                    )}
+                                </Flex>
+                            </Flex>
+
+                            <ReviewsSection
+                                typeID={rental.id}
+                                reviewType="RENTAL"
+                                canReview={Boolean(rental.hasBought && !rental.hasReviewed)}
+                            />
+                        </Flex>
+                    )}
+                </LoadingAnimation>
+            </Flex>
+        </Flex>
+    );
+}

@@ -1,13 +1,14 @@
+"use client";
 
-import httpService from '@/helpers/services/httpService';
-import { URLS } from '@/helpers/services/urls';
-import { useDetails } from '@/helpers/store/useUserDetails';
+import httpService from '@/lib/httpService';
+import { URLS } from '@/lib/legacyUrls';
+import { useDetails } from '@/store/useUserDetails';
 import useCustomTheme from '@/hooks/useTheme';
 import { Button } from '@chakra-ui/react';
 import { useMutation } from '@tanstack/react-query';
 import { AxiosError, AxiosResponse } from 'axios';
 import React from 'react' 
-import { toaster } from '../ui/toaster';
+import { toaster } from '@/components/ui/toaster';
 
 interface Props {
     data: any,

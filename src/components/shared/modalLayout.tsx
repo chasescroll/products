@@ -1,7 +1,7 @@
 "use client";
 import { Box, CloseButton, Dialog, Flex, Portal, Text } from "@chakra-ui/react";
 import React, { useState } from "react";
-import useRootModalStore, { ModalSize, useModal } from "@/helpers/store/useRootModalStore";
+import useRootModalStore, { ModalSize, useModal } from "@/store/useRootModalStore";
 
 interface IProps {
     children?: React.ReactNode;
@@ -31,6 +31,32 @@ export const RootModalItem = React.memo(function RootModalItem({
     if (!modal || !modal.open) return null;
 
     const baseZIndex = 5000 + index * 10;
+    const isDrawer = modal.variant === "drawer";
+
+    const resolveDesktopMaxW = () => {
+        if (modal.maxW) return modal.maxW;
+        if (isDrawer) return "460px";
+        const sizeKey = Array.isArray(modal.size)
+            ? modal.size[modal.size.length - 1]
+            : modal.size || "md";
+        switch (sizeKey) {
+            case "xs":
+                return "360px";
+            case "sm":
+                return "420px";
+            case "lg":
+                return "680px";
+            case "xl":
+                return "840px";
+            case "cover":
+            case "full":
+                return "92vw";
+            default:
+                return "520px";
+        }
+    };
+
+    const desktopMaxW = resolveDesktopMaxW();
 
     return (
         <Dialog.Root
@@ -50,16 +76,50 @@ export const RootModalItem = React.memo(function RootModalItem({
             <Dialog.Backdrop zIndex={baseZIndex} />
             <Dialog.Positioner
                 zIndex={baseZIndex + 1}
-                p={"2"}
+                p={isDrawer ? "0" : ["0", "0", "4"]}
+                alignItems={
+                    isDrawer
+                        ? ["flex-end", "flex-end", "stretch"]
+                        : ["flex-end", "flex-end", "center"]
+                }
+                justifyContent={
+                    isDrawer ? ["center", "center", "flex-end"] : "center"
+                }
                 overflow={"hidden"}
             >
                 <Dialog.Content
-                    w={modal.width ? modal.width : "full"}
-                    maxW={modal.maxW ? modal.maxW : "auto"}
-                    rounded={"2xl"}
+                    display={"flex"}
+                    flexDir={"column"}
+                    w={[
+                        "full",
+                        "full",
+                        isDrawer
+                            ? modal.width || "460px"
+                            : modal.width || "full",
+                    ]}
+                    maxW={["100%", "100%", desktopMaxW]}
+                    h={isDrawer ? ["auto", "auto", "100dvh"] : "auto"}
+                    m={isDrawer ? "0" : ["0", "0", "auto"]}
+                    roundedTop={isDrawer ? ["24px", "24px", "0px"] : "24px"}
+                    roundedBottom={isDrawer ? "0px" : ["0px", "0px", "24px"]}
+                    roundedLeft={isDrawer ? ["24px", "24px", "24px"] : undefined}
                     overflow={"hidden"}
+                    maxH={isDrawer ? ["90dvh", "90dvh", "100dvh"] : ["90dvh", "90dvh", "90vh"]}
                     minH={["fit-content", "fit-content", "fit-content"]}
+                    pb={["env(safe-area-inset-bottom)", "env(safe-area-inset-bottom)", "0px"]}
                 >
+                    {/* Mobile Bottom Sheet Handle */}
+                    <Box
+                        display={["block", "block", "none"]}
+                        w={"40px"}
+                        h={"4px"}
+                        rounded={"full"}
+                        bgColor={"gray.300"}
+                        mx={"auto"}
+                        mt={"2.5"}
+                        mb={"1"}
+                        flexShrink={0}
+                    />
                     <Dialog.CloseTrigger />
                     {(modal.title || modal.closeBtn) && (
                         <Dialog.Header pl={"4"} textAlign={"center"}>
@@ -78,8 +138,8 @@ export const RootModalItem = React.memo(function RootModalItem({
                             )}
                         </Dialog.Header>
                     )}
-                    <Dialog.Body>
-                        <Flex w={"full"} overflowY={"hidden"}>
+                    <Dialog.Body flex={isDrawer ? "1" : undefined} overflowY={isDrawer ? "auto" : undefined} p={isDrawer ? "0" : undefined}>
+                        <Flex w={"full"} h={isDrawer ? "full" : undefined} overflowY={"hidden"}>
                             {modal.children}
                         </Flex>
                     </Dialog.Body>

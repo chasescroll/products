@@ -6,14 +6,14 @@ import Navbar from "./navbar";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import BottomBar from "./bottomBar";
-import { useImage } from "@/helpers/store/useImagePicker";
-import useSearchStore from "@/helpers/store/useSearchData";
-import { useColorMode } from "../ui/color-mode";
+import { useImage } from "@/store/useImagePicker";
+import useSearchStore from "@/store/useSearchData";
+import { useColorMode } from "@/components/ui/color-mode";
 import useNotificationHook from "@/hooks/useNotificationHook";
 import useGetUser from "@/hooks/useGetUser";
-import { useModal } from "@/helpers/store/useRootModalStore";
-import { IUser } from "@/helpers/models/user";
-import { LANDINGPAGE_URL } from "@/helpers/services/urls";
+import { useModal } from "@/store/useRootModalStore";
+import { IUser } from "@/types/user";
+import { LANDINGPAGE_URL } from "@/lib/legacyUrls";
 import Cookies from "js-cookie"
 import { Login } from "@/svg";
 

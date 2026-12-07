@@ -1,5 +1,5 @@
-import { GetEventDetailInfo } from '@/components/eventdetailscomponents';
-import { IMAGE_URL } from '@/helpers/services/urls';
+import { GetEventDetailInfo } from '@/features/eventDetails/components';
+import { IMAGE_URL } from '@/lib/legacyUrls';
 import type { Metadata } from 'next'
 // import { URLS } from "@/services/urls"
 

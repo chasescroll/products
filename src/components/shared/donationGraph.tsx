@@ -1,10 +1,11 @@
+"use client";
 
 import { Flex, Text } from '@chakra-ui/react'
 import React from 'react' 
 import useCustomTheme from '@/hooks/useTheme' 
 import CircularProgressBar from './circleGraph'
-import { formatNumberWithK } from '@/helpers/utils/formatNumberWithK'
-import { IDonationList } from '@/helpers/models/fundraising'
+import { formatNumberWithK } from '@/utils/formatNumberWithK'
+import { IDonationList } from '@/types/fundraising'
 
 export default function DonationGraph({ item, rounded, IsEvent, isPicked, isDonation }: { item: IDonationList, rounded?: string, IsEvent?: boolean, isDonation?: boolean, isPicked?: boolean }) {
 

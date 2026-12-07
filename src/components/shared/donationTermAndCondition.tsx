@@ -2,7 +2,7 @@
 import useCustomTheme from '@/hooks/useTheme'
 import { Box, Button, Flex, Text } from '@chakra-ui/react'
 import React, { useState } from 'react' 
-import { useModal } from '@/helpers/store/useRootModalStore'
+import { useModal } from '@/store/useRootModalStore'
 
 export default function DonationTermAndCondition({ refund }: { refund?: boolean }) {
 

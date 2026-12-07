@@ -1,8 +1,8 @@
  "use client"
 
-import { Chat } from "@/helpers/models/chat";
-import httpService from "@/helpers/services/httpService";
-import { DASHBOARDPAGE_URL, WEBSITE_URL } from "@/helpers/services/urls";
+import { Chat } from "@/types/chat";
+import httpService from "@/lib/httpService";
+import { DASHBOARDPAGE_URL, WEBSITE_URL } from "@/lib/legacyUrls";
 import useCustomTheme from "@/hooks/useTheme"; 
 import { MessageIcon } from "@/svg";
 import { Button } from "@chakra-ui/react";

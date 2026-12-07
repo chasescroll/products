@@ -2,13 +2,13 @@
 import { Box, Button, Flex, Text } from "@chakra-ui/react";
 import React, { useState } from "react";
 import useCustomTheme from "@/hooks/useTheme";
-import { ShareType } from "@/helpers/models/share";
-import Qr_code from "../sharecomponents/Qr_code";
-import SendMesageModal from "../sharecomponents/send_to_app_user";
-import SendMessage from "../sharecomponents/sendMessageModal";
-import { useModal } from "@/helpers/store/useRootModalStore";
+import { ShareType } from "@/types/share";
+import Qr_code from "@/features/share/components/qrCode";
+import SendMesageModal from "@/features/share/components/sendToAppUser";
+import SendMessage from "@/features/share/components/sendMessageModal";
+import { useModal } from "@/store/useRootModalStore";
 import { HiOutlineShare } from "react-icons/hi";
-import { useColorMode } from "../ui/color-mode";
+import { useColorMode } from "@/components/ui/color-mode";
 
 interface Props {
   id: any;

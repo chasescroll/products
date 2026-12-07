@@ -1,4 +1,4 @@
-import { EventPage } from "@/components/pages"; 
+import { EventPage } from "@/features/events"; 
 
 export default async function Page() {
 

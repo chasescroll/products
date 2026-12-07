@@ -1,4 +1,4 @@
-import { FundraisingForm } from "@/components/createFundraisingComponents"; 
+import { FundraisingForm } from "@/features/createFundraising/components"; 
 
 export default function Page() {
     return(

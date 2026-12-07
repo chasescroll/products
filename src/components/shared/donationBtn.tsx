@@ -2,14 +2,14 @@
 import { Box, Flex, Input, Text } from '@chakra-ui/react'
 import React, { useState } from 'react' 
 import useCustomTheme from '@/hooks/useTheme';
-import { IDonationList } from '@/helpers/models/fundraising';
-import { textLimit } from '@/helpers/utils/textlimit';
-import { EventImage } from '../eventdetailscomponents';
+import { IDonationList } from '@/types/fundraising';
+import { textLimit } from '@/utils/textlimit';
+import { EventImage } from '@/features/eventDetails/components';
 import CustomButton from './customButton';
-import { useModal } from '@/helpers/store/useRootModalStore';
+import { useModal } from '@/store/useRootModalStore';
 import DonationTermAndCondition from './donationTermAndCondition';
 import usePayStack from '@/hooks/usePayStack'; 
-import { useDetails } from '@/helpers/store/useUserDetails';
+import { useDetails } from '@/store/useUserDetails';
 import { css } from "@emotion/react";
 
 const hideScrollbar = css({

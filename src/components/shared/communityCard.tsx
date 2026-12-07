@@ -3,10 +3,10 @@ import { Box, Flex, Text } from '@chakra-ui/react'
 import { useRouter } from 'next/navigation'
 import React from 'react'
 import useCustomTheme from "@/hooks/useTheme";
-import { textLimit } from '@/helpers/utils/textlimit'
-import { capitalizeFLetter } from '@/helpers/utils/capitalLetter'
+import { textLimit } from '@/utils/textlimit'
+import { capitalizeFLetter } from '@/utils/capitalLetter'
 import JoinOrLeaveCommunityBtn from './joinandLeaveBtn';
-import { ICommunity } from '@/helpers/models/community';
+import { ICommunity } from '@/types/community';
 import ProductImageScroller from './productImageScroller';
 
 interface Props {

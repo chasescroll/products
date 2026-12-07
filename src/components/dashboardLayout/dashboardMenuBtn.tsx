@@ -5,11 +5,11 @@ import { LogoutCurve, SearchNormal1, Setting, Warning2 } from 'iconsax-react'
 import { useRouter } from 'next/navigation'
 import React, { useState } from 'react'
 import Cookies from "js-cookie"
-import { useColorMode } from '../ui/color-mode'
-import { DASHBOARDPAGE_URL, LANDINGPAGE_URL } from '@/helpers/services/urls'
+import { useColorMode } from '@/components/ui/color-mode'
+import { DASHBOARDPAGE_URL, LANDINGPAGE_URL } from '@/lib/legacyUrls'
 import { DashboardMenuIcon, LoginTwo } from '@/svg'
 import { NewChatIcon, NotificationIcon } from '@/svg/sidebarIcons'
-import { useModal } from '@/helpers/store/useRootModalStore'
+import { useModal } from '@/store/useRootModalStore'
 import { IoClose } from 'react-icons/io5'
 
 export default function DashboardMenuBtn() {
