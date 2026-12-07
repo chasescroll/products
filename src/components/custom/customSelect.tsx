@@ -9,6 +9,7 @@ import {
 } from "@chakra-ui/react";
 import { getIn, useFormikContext } from "formik";
 import useCustomTheme from "@/hooks/useTheme";
+import { useColorMode } from "@/components/ui/color-mode";
 
 export interface CustomSelectOption {
     value: string;
@@ -69,9 +70,13 @@ export default function CustomSelect({
     const {
         headerTextColor,
         mainBackgroundColor,
+        secondaryBackgroundColor,
         borderColor,
         primaryColor,
     } = useCustomTheme();
+    const { colorMode } = useColorMode();
+    const activeItemBg = colorMode === "dark" ? "white" : "#18181B";
+    const activeItemColor = colorMode === "dark" ? "#18181B" : "white";
 
     const formik = useOptionalFormik();
     const isFormikBound = Boolean(formik && name && propValue === undefined && !onChange);
@@ -203,22 +208,41 @@ export default function CustomSelect({
                             shadow={"lg"}
                             maxH={"260px"}
                             overflowY={"auto"}
-                            p={"1"}
+                            p={"1.5"}
+                            display={"flex"}
+                            flexDir={"column"}
+                            gap={"1"}
                         >
-                            {collection.items.map((item) => (
-                                <Select.Item
-                                    key={item.value}
-                                    item={item}
-                                    fontSize={"13px"}
-                                    color={headerTextColor}
-                                    px={"3"}
-                                    py={"2"}
-                                    rounded={"10px"}
-                                    cursor={"pointer"}
-                                >
-                                    {item.label}
-                                </Select.Item>
-                            ))}
+                            {collection.items.map((item) => {
+                                const isSelected = selectedArr.includes(item.value);
+                                return (
+                                    <Select.Item
+                                        key={item.value}
+                                        item={item}
+                                        fontSize={"13px"}
+                                        fontWeight={isSelected ? "600" : "500"}
+                                        bgColor={
+                                            isSelected ? activeItemBg : "transparent"
+                                        }
+                                        color={
+                                            isSelected
+                                                ? activeItemColor
+                                                : headerTextColor
+                                        }
+                                        px={"3"}
+                                        py={"2"}
+                                        rounded={"10px"}
+                                        cursor={"pointer"}
+                                        _hover={{
+                                            bgColor: isSelected
+                                                ? activeItemBg
+                                                : secondaryBackgroundColor,
+                                        }}
+                                    >
+                                        {item.label}
+                                    </Select.Item>
+                                );
+                            })}
                         </Select.Content>
                     </Select.Positioner>
                 </Portal>
