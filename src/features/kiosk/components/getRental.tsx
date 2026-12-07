@@ -95,6 +95,7 @@ export default function GetRental({ myrental = false }: { myrental?: boolean }) 
                                     shareType="RENTAL"
                                     shareData={item}
                                     isOwner={myrental || item?.creator?.userId === userId}
+                                    onEdit={() => router.push(ROUTES.RENTAL.EDIT(item.id))}
                                     deleteType="rental"
                                     hideActions={Boolean(frame)}
                                 />

@@ -2,32 +2,41 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AxiosError } from "axios";
 import { toaster } from "@/components/ui/toaster";
 import { ROUTES } from "@/constants/urls";
 import useProductStore from "@/store/useProductStore";
+import { useDetails } from "@/store/useUserDetails";
 import { NIGERIAN_STATES } from "@/utils/nigerianStates";
 import { kioskApi } from "../api/kioskApi";
 import { kioskQueryKeys } from "../api/queryKeys";
 import { normalizeCategoryList, toCategoryOptions } from "../utils";
+import type { MapLocationValue } from "../components/mapLocationPicker";
 
 export function useServiceForm(editId?: string | null) {
     const router = useRouter();
     const queryClient = useQueryClient();
+    const { userId: storeUserId } = useDetails((s) => s);
     const { image, updateImage, updateImagePreview, resetProductStore } =
         useProductStore((s) => s);
 
     const [name, setName] = useState("");
     const [category, setCategory] = useState("");
     const [price, setPrice] = useState("");
+    const [discount, setDiscount] = useState("");
     const [description, setDescription] = useState("");
     const [phone, setPhone] = useState("");
     const [email, setEmail] = useState("");
     const [website, setWebsite] = useState("");
-    const [stateName, setStateName] = useState("");
-    const [locationDetails, setLocationDetails] = useState("");
+    const [isOnline, setIsOnline] = useState(false);
+    const [location, setLocation] = useState<MapLocationValue>({
+        state: "",
+        locationDetails: "",
+        latlng: "",
+        placeIds: "",
+    });
     const [hasFixedPrice, setHasFixedPrice] = useState(true);
     const [existingImages, setExistingImages] = useState<string[]>([]);
-    const [uploading, setUploading] = useState(false);
 
     const { data: rawCategories } = useQuery({
         queryKey: kioskQueryKeys.serviceCategories(),
@@ -51,20 +60,56 @@ export function useServiceForm(editId?: string | null) {
     });
 
     useEffect(() => {
-        if (!editId || !existingService) return;
+        if (!editId) {
+            updateImage([]);
+            return;
+        }
+        if (!existingService) return;
         setName(existingService.name || "");
-        setCategory(existingService.category || "");
+        setCategory(existingService.category || existingService.service?.category || "");
         setPrice(existingService.price ? String(existingService.price) : "");
+        setDiscount(existingService.discount ? String(existingService.discount) : "");
         setDescription(existingService.description || "");
         setPhone(existingService.phone || "");
         setEmail(existingService.email || "");
-        setWebsite(existingService.socialMediaHandles?.[0]?.details || "");
-        setStateName(existingService.location?.state || "");
-        setLocationDetails(existingService.location?.locationDetails || "");
+        setWebsite(
+            existingService.website ||
+                existingService.socialMediaHandles?.[0]?.details ||
+                ""
+        );
+        setIsOnline(Boolean(existingService.isOnline));
+        setLocation({
+            state: existingService.state || existingService.location?.state || "",
+            locationDetails:
+                existingService.location?.locationDetails ||
+                existingService.address ||
+                existingService.location?.address ||
+                "",
+            address:
+                existingService.address ||
+                existingService.location?.locationDetails ||
+                existingService.location?.address ||
+                "",
+            latlng: existingService.location?.latlng || "",
+            placeIds: existingService.location?.placeIds || "",
+        });
         setHasFixedPrice(existingService.hasFixedPrice ?? true);
         setExistingImages(existingService.images || []);
+        updateImage([]);
         updateImagePreview(existingService.images || []);
-    }, [editId, existingService, updateImagePreview]);
+    }, [editId, existingService, updateImage, updateImagePreview]);
+
+    const uploadImagesMutation = useMutation({
+        mutationFn: ({ userId, files }: { userId: string; files: File[] }) =>
+            kioskApi.uploadImages(userId, files),
+        onError: (error: AxiosError<{ message?: string }>) => {
+            toaster.create({
+                title: error?.response?.data?.message || "Failed to upload images",
+                type: "error",
+                closable: true,
+            });
+        },
+    });
 
     const saveMutation = useMutation({
         mutationFn: (payload: Record<string, unknown>) =>
@@ -77,6 +122,16 @@ export function useServiceForm(editId?: string | null) {
             });
             resetProductStore();
             queryClient.invalidateQueries({ queryKey: ["services"] });
+            queryClient.invalidateQueries({ queryKey: ["my-kiosk-services"] });
+            queryClient.invalidateQueries({ queryKey: ["all-kiosk-services"] });
+            if (editId) {
+                queryClient.invalidateQueries({
+                    queryKey: kioskQueryKeys.serviceDetail(editId),
+                });
+                queryClient.invalidateQueries({
+                    queryKey: [`kiosk-service-detail-${editId}`],
+                });
+            }
             router.push(ROUTES.KIOSK.HUB("myservice"));
         },
         onError: () => {
@@ -98,38 +153,43 @@ export function useServiceForm(editId?: string | null) {
             return;
         }
         const userId =
-            typeof window !== "undefined" ? localStorage.getItem("user_id") || "" : "";
+            storeUserId ||
+            (typeof window !== "undefined" ? localStorage.getItem("user_id") || "" : "");
         let uploadedUrls: string[] = [...existingImages];
         if (image.length > 0) {
-            setUploading(true);
             try {
-                const results = await Promise.all(
-                    image.map((file) => kioskApi.uploadImage(userId, file))
-                );
-                uploadedUrls = [
-                    ...uploadedUrls,
-                    ...results.filter((u): u is string => Boolean(u)),
-                ];
-            } finally {
-                setUploading(false);
+                const results = await uploadImagesMutation.mutateAsync({
+                    userId,
+                    files: image,
+                });
+                uploadedUrls = [...uploadedUrls, ...results];
+            } catch {
+                return;
             }
         }
         const servicePayload = {
             name: name.trim(),
             category,
             price: Number(price),
+            discount: Number(discount) || 0,
             description: description.trim(),
             phone: phone.trim(),
             email: email.trim(),
             website: website.trim(),
             hasFixedPrice,
-            isOnline: false,
-            state: stateName,
-            address: locationDetails.trim(),
+            isOnline,
+            openingHours: existingService?.openingHours || [],
+            socialMediaHandles: existingService?.socialMediaHandles || [],
+            state: location.state || "",
+            address: location.locationDetails || "",
             images: uploadedUrls,
             location: {
-                state: stateName,
-                locationDetails: locationDetails.trim(),
+                address: location.locationDetails || "",
+                locationDetails: location.locationDetails || "",
+                state: location.state || "",
+                latlng: location.latlng || "",
+                placeIds: location.placeIds || "",
+                toBeAnnounced: isOnline,
             },
         };
         saveMutation.mutate(
@@ -140,12 +200,16 @@ export function useServiceForm(editId?: string | null) {
     return {
         image,
         updateImage,
+        existingImages,
+        setExistingImages,
         name,
         setName,
         category,
         setCategory,
         price,
         setPrice,
+        discount,
+        setDiscount,
         description,
         setDescription,
         phone,
@@ -154,16 +218,16 @@ export function useServiceForm(editId?: string | null) {
         setEmail,
         website,
         setWebsite,
-        stateName,
-        setStateName,
-        locationDetails,
-        setLocationDetails,
+        isOnline,
+        setIsOnline,
+        location,
+        setLocation,
         hasFixedPrice,
         setHasFixedPrice,
         categoryOptions,
         stateOptions,
         loadingEdit,
-        isSubmitting: uploading || saveMutation.isPending,
+        isSubmitting: uploadImagesMutation.isPending || saveMutation.isPending,
         handleSubmit,
         handleBack: () => router.back(),
     };

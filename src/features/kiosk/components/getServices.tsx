@@ -99,6 +99,7 @@ export default function GetServices({ myservice = false }: { myservice?: boolean
                                         item?.vendor?.userId === userId ||
                                         item?.vendorID === userId
                                     }
+                                    onEdit={() => router.push(ROUTES.SERVICE.EDIT(item.id))}
                                     deleteType="service"
                                     hideActions={Boolean(frame)}
                                     badgeText={item.isOnline ? "Online" : undefined}

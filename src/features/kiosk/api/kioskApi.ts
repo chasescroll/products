@@ -1,5 +1,6 @@
 import httpService from "@/lib/httpService";
 import { API_ENDPOINTS } from "@/constants/urls";
+import { uploadMarketplaceImages } from "./uploadImages";
 import type {
     IAddress,
     IBooking,
@@ -136,11 +137,9 @@ export const kioskApi = {
     },
 
     getServiceById: async (id: string): Promise<IService | undefined> => {
-        const res = await httpService.get(API_ENDPOINTS.BUSINESS_SERVICE.SEARCH, {
-            params: { id },
-        });
-        const list = res.data?.content ?? res.data;
-        return Array.isArray(list) ? list[0] : list;
+        const res = await httpService.get(API_ENDPOINTS.BUSINESS_SERVICE.SINGLE(id));
+        const data = res.data?.content ?? res.data;
+        return Array.isArray(data) ? data[0] : data;
     },
 
     saveService: async (
@@ -313,15 +312,12 @@ export const kioskApi = {
         return res.data;
     },
 
+    uploadImages: async (userId: string, files: File[]): Promise<string[]> =>
+        uploadMarketplaceImages(userId, files),
+
     uploadImage: async (userId: string, file: File): Promise<string | null> => {
-        const formData = new FormData();
-        formData.append("file", file);
-        const res = await httpService.post(
-            API_ENDPOINTS.MEDIA.UPLOAD_IMAGE_FOR_USER(userId),
-            formData,
-            { headers: { "Content-Type": "multipart/form-data" } }
-        );
-        return res?.data?.fileName || res?.data?.url || res?.data?.data || null;
+        const urls = await uploadMarketplaceImages(userId, [file]);
+        return urls[0] ?? null;
     },
 };
 

@@ -10,6 +10,7 @@ import {
     CustomSwitch,
 } from "@/components/custom";
 import ProductImagePicker from "@/features/kiosk/components/productImagePicker";
+import MapLocationPicker from "./mapLocationPicker";
 import { useServiceForm } from "../hooks/useServiceForm";
 
 export interface ServiceFormProps {
@@ -21,12 +22,16 @@ export function ServiceForm({ editId }: ServiceFormProps) {
     const {
         image,
         updateImage,
+        existingImages,
+        setExistingImages,
         name,
         setName,
         category,
         setCategory,
         price,
         setPrice,
+        discount,
+        setDiscount,
         description,
         setDescription,
         phone,
@@ -35,14 +40,13 @@ export function ServiceForm({ editId }: ServiceFormProps) {
         setEmail,
         website,
         setWebsite,
-        stateName,
-        setStateName,
-        locationDetails,
-        setLocationDetails,
+        isOnline,
+        setIsOnline,
+        location,
+        setLocation,
         hasFixedPrice,
         setHasFixedPrice,
         categoryOptions,
-        stateOptions,
         loadingEdit,
         isSubmitting,
         handleSubmit,
@@ -64,7 +68,12 @@ export function ServiceForm({ editId }: ServiceFormProps) {
             onBack={handleBack}
         >
             <Flex flexDir={"column"} gap={"5"}>
-                <ProductImagePicker files={image} onFilesChange={updateImage} />
+                <ProductImagePicker
+                    files={image}
+                    onFilesChange={updateImage}
+                    existingImages={existingImages}
+                    onExistingImagesChange={setExistingImages}
+                />
 
                 <CustomInput
                     label={"Service / Business Name *"}
@@ -90,10 +99,25 @@ export function ServiceForm({ editId }: ServiceFormProps) {
                     />
                 </Grid>
 
-                <CustomSwitch
-                    label={"Fixed Price"}
-                    checked={hasFixedPrice}
-                    setChecked={setHasFixedPrice}
+                <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
+                    <CustomSwitch
+                        label={"Fixed Price"}
+                        checked={hasFixedPrice}
+                        setChecked={setHasFixedPrice}
+                    />
+                    <CustomSwitch
+                        label={"Online Service"}
+                        checked={isOnline}
+                        setChecked={setIsOnline}
+                    />
+                </Grid>
+
+                <CustomInput
+                    label={"Discount (%)"}
+                    type={"number"}
+                    value={discount}
+                    onValueChange={setDiscount}
+                    placeholder={"0"}
                 />
 
                 <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
@@ -119,21 +143,11 @@ export function ServiceForm({ editId }: ServiceFormProps) {
                     placeholder={"your-website.com"}
                 />
 
-                <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
-                    <CustomSelect
-                        label={"State"}
-                        value={stateName}
-                        onChange={setStateName}
-                        options={stateOptions}
-                        placeholder={"Select state"}
-                    />
-                    <CustomInput
-                        label={"Office / Service Address"}
-                        value={locationDetails}
-                        onValueChange={setLocationDetails}
-                        placeholder={"Street address"}
-                    />
-                </Grid>
+                <MapLocationPicker
+                    label={isOnline ? "Service Location" : "Service Location *"}
+                    value={location}
+                    onChange={setLocation}
+                />
 
                 <CustomInput
                     textarea

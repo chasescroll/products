@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { Box, Flex, Image, Skeleton, Text } from "@chakra-ui/react";
-import { FiArrowRight, FiMapPin } from "react-icons/fi";
+import { FiArrowRight, FiEdit2, FiMapPin } from "react-icons/fi";
 import { Star1 } from "iconsax-react";
 import useCustomTheme from "@/hooks/useTheme";
 import { useColorMode } from "@/components/ui/color-mode";
@@ -28,6 +28,7 @@ interface MarketplaceCardProps {
     shareType: ShareType;
     shareData: any;
     isOwner?: boolean;
+    onEdit?: () => void;
     deleteType?: "product" | "rental" | "service";
     hideActions?: boolean;
     badgeText?: string;
@@ -50,6 +51,7 @@ export default function MarketplaceCard({
     shareType,
     shareData,
     isOwner,
+    onEdit,
     deleteType,
     hideActions,
     badgeText,
@@ -190,6 +192,22 @@ export default function MarketplaceCard({
                             showText={false}
                             id={id}
                         />
+                        {isOwner && onEdit && (
+                            <Flex
+                                as={"button"}
+                                aria-label={"Edit listing"}
+                                onClick={onEdit}
+                                w={"24px"}
+                                h={"24px"}
+                                alignItems={"center"}
+                                justifyContent={"center"}
+                                color={"white"}
+                                cursor={"pointer"}
+                                _hover={{ color: primaryColor }}
+                            >
+                                <FiEdit2 size={"14px"} />
+                            </Flex>
+                        )}
                         {isOwner && deleteType && (
                             <Box pos={"relative"} w={"24px"} h={"24px"}>
                                 <DeleteBtn

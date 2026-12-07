@@ -100,6 +100,7 @@ export default function GetProduce({ myproduct = false }: { myproduct?: boolean 
                                     shareType="KIOSK"
                                     shareData={item}
                                     isOwner={myproduct || item?.creator?.userId === userId}
+                                    onEdit={() => router.push(ROUTES.KIOSK.EDIT(item.id))}
                                     deleteType="product"
                                     hideActions={Boolean(frame)}
                                     badgeText={

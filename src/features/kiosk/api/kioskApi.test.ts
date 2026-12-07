@@ -41,12 +41,30 @@ describe("kioskApi", () => {
         expect(updated).toMatchObject({ id: "prod-1", name: "Speaker Pro" });
     });
 
-    it("creates rentals and services", async () => {
+    it("creates and updates rentals and services using the right HTTP methods", async () => {
         const rental = await kioskApi.saveRental({ name: "Stage Lights" });
         expect(rental).toMatchObject({ id: "rental-new", name: "Stage Lights" });
 
+        const updatedRental = await kioskApi.saveRental(
+            { name: "Stage Lights Pro" },
+            "rental-1"
+        );
+        expect(updatedRental).toMatchObject({
+            id: "rental-1",
+            name: "Stage Lights Pro",
+        });
+
         const service = await kioskApi.saveService({ name: "DJ Service" });
         expect(service).toMatchObject({ id: "service-new", name: "DJ Service" });
+
+        const updatedService = await kioskApi.saveService(
+            { name: "DJ Service VIP" },
+            "service-1"
+        );
+        expect(updatedService).toMatchObject({
+            id: "service-1",
+            name: "DJ Service VIP",
+        });
     });
 
     it("fetches and creates reviews", async () => {
@@ -80,6 +98,13 @@ describe("kioskApi", () => {
 
         const deleted = await kioskApi.deleteAddress("addr-1");
         expect(deleted).toEqual({ deleted: true });
+    });
+
+    it("uploads images array via resource-api/upload endpoint", async () => {
+        const file1 = new File(["img1"], "a.png", { type: "image/png" });
+        const file2 = new File(["img2"], "b.png", { type: "image/png" });
+        const urls = await kioskApi.uploadImages("user-1", [file1, file2]);
+        expect(urls).toEqual(["uploaded-img-1.png", "uploaded-img-2.png"]);
     });
 
     it("sends booking and receipt status updates to centralized endpoints", async () => {

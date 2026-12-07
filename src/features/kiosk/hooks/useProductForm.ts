@@ -2,17 +2,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AxiosError } from "axios";
 import { toaster } from "@/components/ui/toaster";
 import { ROUTES } from "@/constants/urls";
 import useProductStore from "@/store/useProductStore";
+import { useDetails } from "@/store/useUserDetails";
 import { NIGERIAN_STATES } from "@/utils/nigerianStates";
 import { kioskApi } from "../api/kioskApi";
 import { kioskQueryKeys } from "../api/queryKeys";
 import { normalizeCategoryList, toCategoryOptions } from "../utils";
+import type { MapLocationValue } from "../components/mapLocationPicker";
 
 export function useProductForm(editId?: string | null) {
     const router = useRouter();
     const queryClient = useQueryClient();
+    const { userId: storeUserId } = useDetails((s) => s);
     const {
         productdata,
         image,
@@ -24,7 +28,8 @@ export function useProductForm(editId?: string | null) {
 
     const [colorInput, setColorInput] = useState("");
     const [sizeInput, setSizeInput] = useState("");
-    const [uploading, setUploading] = useState(false);
+    const [phone, setPhone] = useState("");
+    const [email, setEmail] = useState("");
 
     const { data: rawCategories } = useQuery({
         queryKey: kioskQueryKeys.productCategories(),
@@ -48,7 +53,14 @@ export function useProductForm(editId?: string | null) {
     });
 
     useEffect(() => {
-        if (!editId || !existingProduct) return;
+        if (!editId) {
+            resetProductStore();
+            setPhone("");
+            setEmail("");
+            return;
+        }
+        if (!existingProduct) return;
+        const loc = existingProduct.location;
         updateProduct({
             name: existingProduct.name || "",
             description: existingProduct.description || "",
@@ -60,10 +72,31 @@ export function useProductForm(editId?: string | null) {
             discountPrice: existingProduct.discountPrice ?? "",
             color: existingProduct.color || [],
             size: existingProduct.size || [],
-            location: existingProduct.location || { state: "", locationDetails: "" },
+            location: {
+                state: loc?.state || existingProduct.state || "",
+                locationDetails: loc?.locationDetails || loc?.address || "",
+                latlng: loc?.latlng || "",
+                placeIds: loc?.placeIds || "",
+                toBeAnnounced: Boolean(loc?.toBeAnnounced),
+            },
         });
+        setPhone(existingProduct.phone || "");
+        setEmail(existingProduct.email || "");
+        updateImage([]);
         updateImagePreview(existingProduct.images || []);
-    }, [editId, existingProduct, updateProduct, updateImagePreview]);
+    }, [editId, existingProduct, resetProductStore, updateProduct, updateImage, updateImagePreview]);
+
+    const uploadImagesMutation = useMutation({
+        mutationFn: ({ userId, files }: { userId: string; files: File[] }) =>
+            kioskApi.uploadImages(userId, files),
+        onError: (error: AxiosError<{ message?: string }>) => {
+            toaster.create({
+                title: error?.response?.data?.message || "Failed to upload images",
+                type: "error",
+                closable: true,
+            });
+        },
+    });
 
     const saveMutation = useMutation({
         mutationFn: (payload: Record<string, unknown>) =>
@@ -76,6 +109,16 @@ export function useProductForm(editId?: string | null) {
             });
             resetProductStore();
             queryClient.invalidateQueries({ queryKey: ["products"] });
+            queryClient.invalidateQueries({ queryKey: ["my-kiosk-products"] });
+            queryClient.invalidateQueries({ queryKey: ["all-kiosk-products"] });
+            if (editId) {
+                queryClient.invalidateQueries({
+                    queryKey: kioskQueryKeys.productDetail(editId),
+                });
+                queryClient.invalidateQueries({
+                    queryKey: [`kiosk-product-detail-${editId}`],
+                });
+            }
             router.push(ROUTES.KIOSK.HUB("mykiosk"));
         },
         onError: () => {
@@ -86,6 +129,15 @@ export function useProductForm(editId?: string | null) {
             });
         },
     });
+
+    const handleLocationChange = (loc: MapLocationValue) => {
+        updateProduct({
+            location: {
+                ...productdata.location,
+                ...loc,
+            },
+        });
+    };
 
     const addTag = (field: "color" | "size", value: string) => {
         const trimmed = value.trim();
@@ -129,22 +181,21 @@ export function useProductForm(editId?: string | null) {
             return;
         }
         const userId =
-            typeof window !== "undefined" ? localStorage.getItem("user_id") || "" : "";
+            storeUserId ||
+            (typeof window !== "undefined" ? localStorage.getItem("user_id") || "" : "");
         let uploadedUrls: string[] = [...(productdata.images || [])];
         if (image.length > 0) {
-            setUploading(true);
             try {
-                const results = await Promise.all(
-                    image.map((file) => kioskApi.uploadImage(userId, file))
-                );
-                uploadedUrls = [
-                    ...uploadedUrls,
-                    ...results.filter((u): u is string => Boolean(u)),
-                ];
-            } finally {
-                setUploading(false);
+                const results = await uploadImagesMutation.mutateAsync({
+                    userId,
+                    files: image,
+                });
+                uploadedUrls = [...uploadedUrls, ...results];
+            } catch {
+                return;
             }
         }
+        const loc = productdata.location || {};
         const commonPayload = {
             name: productdata.name.trim(),
             description: productdata.description.trim(),
@@ -155,11 +206,20 @@ export function useProductForm(editId?: string | null) {
             discountPrice: productdata.hasDiscount
                 ? Number(productdata.discountPrice) || 0
                 : 0,
+            phone: phone.trim(),
+            email: email.trim(),
             images: uploadedUrls,
             color: productdata.color || [],
             size: productdata.size || [],
-            state: productdata.location?.state || "",
-            location: productdata.location,
+            state: loc.state || "",
+            location: {
+                address: loc.locationDetails || "",
+                locationDetails: loc.locationDetails || "",
+                state: loc.state || "",
+                latlng: loc.latlng || "",
+                placeIds: loc.placeIds || "",
+                toBeAnnounced: false,
+            },
         };
         saveMutation.mutate(
             editId
@@ -173,6 +233,10 @@ export function useProductForm(editId?: string | null) {
         image,
         updateProduct,
         updateImage,
+        phone,
+        setPhone,
+        email,
+        setEmail,
         colorInput,
         setColorInput,
         sizeInput,
@@ -180,7 +244,8 @@ export function useProductForm(editId?: string | null) {
         categoryOptions,
         stateOptions,
         loadingEdit,
-        isSubmitting: uploading || saveMutation.isPending,
+        isSubmitting: uploadImagesMutation.isPending || saveMutation.isPending,
+        handleLocationChange,
         addTag,
         removeTag,
         handleSubmit,

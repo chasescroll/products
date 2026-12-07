@@ -11,6 +11,7 @@ import {
     CustomSwitch,
 } from "@/components/custom";
 import ProductImagePicker from "@/features/kiosk/components/productImagePicker";
+import MapLocationPicker from "./mapLocationPicker";
 import { useProductForm } from "../hooks/useProductForm";
 
 export interface ProductFormProps {
@@ -25,14 +26,18 @@ export function ProductForm({ editId }: ProductFormProps) {
         image,
         updateProduct,
         updateImage,
+        phone,
+        setPhone,
+        email,
+        setEmail,
         colorInput,
         setColorInput,
         sizeInput,
         setSizeInput,
         categoryOptions,
-        stateOptions,
         loadingEdit,
         isSubmitting,
+        handleLocationChange,
         addTag,
         removeTag,
         handleSubmit,
@@ -54,7 +59,12 @@ export function ProductForm({ editId }: ProductFormProps) {
             onBack={handleBack}
         >
             <Flex flexDir={"column"} gap={"5"}>
-                <ProductImagePicker files={image} onFilesChange={updateImage} />
+                <ProductImagePicker
+                    files={image}
+                    onFilesChange={updateImage}
+                    existingImages={productdata.images}
+                    onExistingImagesChange={(imgs) => updateProduct({ images: imgs })}
+                />
 
                 <CustomInput
                     label={"Product Name *"}
@@ -80,38 +90,36 @@ export function ProductForm({ editId }: ProductFormProps) {
                     />
                 </Grid>
 
+                <CustomInput
+                    label={"Stock Quantity"}
+                    type={"number"}
+                    value={productdata.quantity}
+                    onValueChange={(val) =>
+                        updateProduct({ quantity: Number(val) || 1 })
+                    }
+                />
+
+                <MapLocationPicker
+                    label={"Pickup / Store Location *"}
+                    value={productdata.location}
+                    onChange={handleLocationChange}
+                />
+
                 <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
                     <CustomInput
-                        label={"Stock Quantity"}
-                        type={"number"}
-                        value={productdata.quantity}
-                        onValueChange={(val) =>
-                            updateProduct({ quantity: Number(val) || 1 })
-                        }
+                        label={"Phone"}
+                        value={phone}
+                        onValueChange={setPhone}
+                        placeholder={"080..."}
                     />
-                    <CustomSelect
-                        label={"State"}
-                        value={productdata.location?.state || ""}
-                        onChange={(val) =>
-                            updateProduct({
-                                location: { ...productdata.location, state: val },
-                            })
-                        }
-                        options={stateOptions}
-                        placeholder={"Select state"}
+                    <CustomInput
+                        label={"Email"}
+                        type={"email"}
+                        value={email}
+                        onValueChange={setEmail}
+                        placeholder={"seller@example.com"}
                     />
                 </Grid>
-
-                <CustomInput
-                    label={"Pickup / Store Address"}
-                    value={productdata.location?.locationDetails || ""}
-                    onValueChange={(val) =>
-                        updateProduct({
-                            location: { ...productdata.location, locationDetails: val },
-                        })
-                    }
-                    placeholder={"Enter street address"}
-                />
 
                 <CustomSwitch
                     label={"Enable Discount Price"}

@@ -45,8 +45,7 @@ export default function ServiceDetailPage() {
 
     const { data, isLoading } = useFetchData<any>({
         name: `kiosk-service-detail-${slug}`,
-        endpoint: API_ENDPOINTS.BUSINESS_SERVICE.SEARCH,
-        params: { id: slug },
+        endpoint: API_ENDPOINTS.BUSINESS_SERVICE.SINGLE(slug),
         enable: Boolean(slug),
     });
 

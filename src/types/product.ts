@@ -141,7 +141,10 @@ export interface IProduct {
     size: Array<string>,
     hasBought: false;
     hasReviewed: false;
-    rating: number
+    rating: number;
+    phone?: string;
+    email?: string;
+    state?: string;
     "location": {
         "link": string,
         "address": string,
@@ -191,7 +194,14 @@ export interface IRental {
     "price": number,
     "images": Array<string>,
     "address": any;
-    frequency: string
+    frequency: string;
+    state?: string;
+    isNegotiable?: boolean;
+    quantity?: number;
+    phone?: string;
+    email?: string;
+    dailyPrice?: number;
+    hourlyPrice?: number;
 }
 
 export interface ITag {
@@ -350,6 +360,7 @@ export type IService = {
     address: string;
     isOnline: boolean;
     phone: string;
+    website?: string;
     socialMediaHandles: Array<ISocialMediaHandles>;
     createdDate: number;
     totalBooking: number;

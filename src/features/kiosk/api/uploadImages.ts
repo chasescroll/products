@@ -1,5 +1,5 @@
 import httpService from "@/lib/httpService";
-import { URLS } from "@/lib/legacyUrls";
+import { API_ENDPOINTS } from "@/constants/urls";
 
 export async function uploadMarketplaceImages(
     userId: string,
@@ -8,11 +8,11 @@ export async function uploadMarketplaceImages(
     if (!files || files.length === 0) return [];
     const formData = new FormData();
     files.forEach((file) => {
-        formData.append("files", file);
+        formData.append("files[]", file);
     });
 
     const res = await httpService.post(
-        `${URLS.UPLOAD_IMAGE_ARRAY}/${userId}`,
+        `${API_ENDPOINTS.MEDIA.UPLOAD}/${encodeURIComponent(userId)}`,
         formData,
         {
             headers: {
@@ -22,9 +22,9 @@ export async function uploadMarketplaceImages(
     );
 
     const payload = res?.data;
-    if (Array.isArray(payload)) return payload.map(String);
+    if (Array.isArray(payload)) return payload.filter(Boolean).map(String);
     if (payload && typeof payload === "object") {
-        return Object.values(payload).map(String);
+        return Object.values(payload).filter(Boolean).map(String);
     }
     return [];
 }
