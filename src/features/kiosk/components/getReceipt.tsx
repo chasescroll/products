@@ -92,9 +92,30 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
     });
 
     const updatePrice = useMutation({
-        mutationFn: ({ id, price }: { id: string; price: number }) =>
-            httpService.put(API_ENDPOINTS.RECEIPTS.UPDATE_PRICE(id, price)),
-        onSuccess: () => {
+        mutationFn: async ({
+            id,
+            price,
+            preservePending,
+        }: {
+            id: string;
+            price: number;
+            preservePending: boolean;
+        }) => {
+            const res = await httpService.put(
+                API_ENDPOINTS.RECEIPTS.UPDATE_PRICE(id, price)
+            );
+            if (preservePending) {
+                try {
+                    await httpService.put(
+                        API_ENDPOINTS.RECEIPTS.UPDATE_STATUS(id, "PENDING")
+                    );
+                } catch {
+                    // Ignore if backend restricts resetting status for this role
+                }
+            }
+            return res;
+        },
+        onSuccess: (_data, variables) => {
             toaster.create({
                 title: "Rental price updated",
                 type: "success",
@@ -102,7 +123,15 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
             });
             invalidateReceipts();
             setSelected((prev) =>
-                prev ? { ...prev, price: negotiatedPrice } : null
+                prev
+                    ? {
+                          ...prev,
+                          price: variables.price,
+                          ...(variables.preservePending
+                              ? { approvalStatus: "PENDING" }
+                              : {}),
+                      }
+                    : null
             );
         },
         onError: (err: any) => {
@@ -507,6 +536,10 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                         updatePrice.mutate({
                                             id: selected.id,
                                             price: negotiatedPrice,
+                                            preservePending:
+                                                !selected?.approvalStatus ||
+                                                selected?.approvalStatus ===
+                                                    "PENDING",
                                         });
                                     }
                                 }}
@@ -558,18 +591,46 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                     )}
 
                     {!vendor &&
-                        selected?.approvalStatus === "ACCEPTED" &&
+                        (selected?.approvalStatus === "ACCEPTED" ||
+                            selected?.approvalStatus === "APPROVED") &&
                         !selected?.hasPaid && (
-                            <CustomButton
-                                text={`Pay ${formatNumber(selected.price)}`}
-                                width={"full"}
-                                backgroundColor={"#5D70F9"}
-                                borderRadius={"full"}
-                                height={"44px"}
-                                fontSize={"14px"}
-                                isLoading={payForDonation.isPending}
-                                onClick={() => handlePayRental(selected)}
-                            />
+                            <Grid
+                                templateColumns={"repeat(2, minmax(0, 1fr))"}
+                                gap={"3"}
+                                w={"full"}
+                            >
+                                <CustomButton
+                                    text={"Cancel"}
+                                    width={"full"}
+                                    minW={"0"}
+                                    backgroundColor={"transparent"}
+                                    color={"#DC2626"}
+                                    borderWidth={"1px"}
+                                    borderColor={"#FECACA"}
+                                    borderRadius={"full"}
+                                    height={"44px"}
+                                    fontSize={"13px"}
+                                    isLoading={updateStatus.isPending}
+                                    onClick={() =>
+                                        updateStatus.mutate({
+                                            id: selected.id,
+                                            status: "CANCELLED",
+                                        })
+                                    }
+                                />
+                                <CustomButton
+                                    text={`Pay ${formatNumber(selected.price)}`}
+                                    width={"full"}
+                                    minW={"0"}
+                                    backgroundColor={"#5D70F9"}
+                                    color={"white"}
+                                    borderRadius={"full"}
+                                    height={"44px"}
+                                    fontSize={"13px"}
+                                    isLoading={payForDonation.isPending}
+                                    onClick={() => handlePayRental(selected)}
+                                />
+                            </Grid>
                         )}
 
                     {!vendor &&

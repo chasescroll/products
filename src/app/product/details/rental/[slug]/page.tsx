@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Badge, Box, Flex, Image, Text } from "@chakra-ui/react";
 import { useParams, useRouter } from "next/navigation";
 import { IoIosArrowBack } from "react-icons/io";
@@ -7,7 +7,7 @@ import { FiCalendar, FiMapPin, FiMinus, FiPlus } from "react-icons/fi";
 import { Star1 } from "iconsax-react";
 import useCustomTheme from "@/hooks/useTheme";
 import { useFetchData } from "@/hooks/useFetchData";
-import { API_ENDPOINTS } from "@/constants/urls";
+import { API_ENDPOINTS, ROUTES } from "@/constants/urls";
 import { IRental } from "@/types/product";
 import { useDetails } from "@/store/useUserDetails";
 import {
@@ -51,6 +51,12 @@ export default function RentalDetailPage() {
 
     const rental: IRental | undefined = data?.content?.[0] || data;
     const isOwner = rental?.creator?.userId === userId;
+
+    useEffect(() => {
+        if (slug) {
+            router.prefetch(ROUTES.RENTAL.DETAIL_ADDRESS(slug));
+        }
+    }, [slug, router]);
     const images = (rental?.images || []).filter(Boolean);
     const priceInfo = getRentalPriceDisplay(rental);
     const unitLabel = priceInfo.primarySuffix === "hr" ? "hour" : "day";
@@ -279,10 +285,7 @@ export default function RentalDetailPage() {
                                                         <Flex alignItems={"center"} gap={"2"}>
                                                             <FiCalendar size={"16px"} />
                                                             <Text>
-                                                                Request Rental •{" "}
-                                                                {formatNumber(
-                                                                    priceInfo.primaryPrice * duration
-                                                                )}
+                                                                Request Rental
                                                             </Text>
                                                         </Flex>
                                                     }
