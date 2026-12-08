@@ -151,9 +151,10 @@ export function BookingDetailsModalContent({
             ? Math.round(((offerPrice - initialPrice) / initialPrice) * 100)
             : 0;
     const priceChanged = Math.round(offerPrice) !== Math.round(currentPrice);
-    const canEditPrice =
-        status === "PENDING" ||
-        ((status === "APPROVED" || status === "ACCEPTED") && !booking.hasPaid);
+    const canEditPrice = status === "PENDING" && !booking.hasPaid;
+    const isNegotiationLocked =
+        (status === "APPROVED" || status === "ACCEPTED") && !booking.hasPaid;
+    const showNegotiationBlock = canEditPrice || isNegotiationLocked;
 
     const handleCopyId = () => {
         if (!booking.id) return;
@@ -466,7 +467,7 @@ export function BookingDetailsModalContent({
                         <Text
                             fontSize={"11px"}
                             fontWeight={"700"}
-                            color={percentDiff < 0 ? "#16A34A" : "#5D70F9"}
+                            color={percentDiff < 0 ? "#DC2626" : "#16A34A"}
                         >
                             {percentDiff > 0 ? `+${percentDiff}%` : `${percentDiff}%`}
                         </Text>
@@ -485,7 +486,7 @@ export function BookingDetailsModalContent({
                 </Flex>
 
                 {/* Inline 5% Price Negotiation Section (Users & Vendors) */}
-                {canEditPrice && (
+                {showNegotiationBlock && (
                     <Flex
                         flexDir={"column"}
                         gap={"2.5"}
@@ -495,9 +496,12 @@ export function BookingDetailsModalContent({
                         bgColor={mainBackgroundColor}
                         borderWidth={"1px"}
                         borderColor={borderColor}
+                        opacity={isNegotiationLocked ? 0.55 : 1}
                     >
                         <Text fontSize={"11px"} fontWeight={"600"} color={bodyTextColor}>
-                            You can negotiate this price by 5%
+                            {isNegotiationLocked
+                                ? "Price accepted — negotiation disabled"
+                                : "You can negotiate this price by 5%"}
                         </Text>
 
                         <Flex alignItems={"center"} justifyContent={"space-between"} gap={"2.5"}>
@@ -513,30 +517,34 @@ export function BookingDetailsModalContent({
                                 <Flex
                                     as={"button"}
                                     aria-label={"Decrease price by 5%"}
-                                    onClick={() => handleStepFivePercent(-1)}
+                                    onClick={() => {
+                                        if (!isNegotiationLocked) handleStepFivePercent(-1);
+                                    }}
                                     w={"44px"}
                                     h={"full"}
                                     alignItems={"center"}
                                     justifyContent={"center"}
                                     color={headerTextColor}
-                                    cursor={"pointer"}
+                                    cursor={isNegotiationLocked ? "not-allowed" : "pointer"}
                                     borderRightWidth={"1px"}
                                     borderColor={borderColor}
-                                    _hover={{ opacity: 0.8 }}
+                                    _hover={isNegotiationLocked ? undefined : { opacity: 0.8 }}
                                 >
                                     <FiMinus size={13} />
                                 </Flex>
                                 <Flex
                                     as={"button"}
                                     aria-label={"Increase price by 5%"}
-                                    onClick={() => handleStepFivePercent(1)}
+                                    onClick={() => {
+                                        if (!isNegotiationLocked) handleStepFivePercent(1);
+                                    }}
                                     w={"44px"}
                                     h={"full"}
                                     alignItems={"center"}
                                     justifyContent={"center"}
                                     color={headerTextColor}
-                                    cursor={"pointer"}
-                                    _hover={{ opacity: 0.8 }}
+                                    cursor={isNegotiationLocked ? "not-allowed" : "pointer"}
+                                    _hover={isNegotiationLocked ? undefined : { opacity: 0.8 }}
                                 >
                                     <FiPlus size={13} />
                                 </Flex>
@@ -549,9 +557,11 @@ export function BookingDetailsModalContent({
                                 fontSize={"12px"}
                                 borderRadius={"full"}
                                 backgroundColor={"#5D70F9"}
-                                disable={!priceChanged}
+                                disable={isNegotiationLocked || !priceChanged}
                                 isLoading={isUpdatingPrice}
-                                onClick={() => onUpdatePrice(offerPrice)}
+                                onClick={() => {
+                                    if (!isNegotiationLocked) onUpdatePrice(offerPrice);
+                                }}
                             />
                         </Flex>
                     </Flex>
@@ -635,7 +645,7 @@ export function BookingDetailsModalContent({
                         </Grid>
                     )}
 
-                {!vendor && status === "PENDING" && (
+                {!vendor && status === "PENDING" && !booking.hasPaid && (
                     <CustomButton
                         text={"Cancel Booking"}
                         width={"full"}
@@ -651,26 +661,11 @@ export function BookingDetailsModalContent({
                     />
                 )}
 
-                {(status === "IN_PROGRESS" || status === "AWAITING_CONFIRMATION") && (
-                    <Grid templateColumns={"repeat(2, minmax(0, 1fr))"} gap={"3"} w={"full"}>
-                        <CustomButton
-                            text={"Cancel"}
-                            width={"full"}
-                            minW={"0"}
-                            backgroundColor={"transparent"}
-                            color={"#DC2626"}
-                            borderWidth={"1px"}
-                            borderColor={"#FECACA"}
-                            borderRadius={"full"}
-                            height={"44px"}
-                            fontSize={"13px"}
-                            isLoading={isCancelling}
-                            onClick={onCancel}
-                        />
+                {(status === "IN_PROGRESS" || status === "AWAITING_CONFIRMATION") &&
+                    (booking.hasPaid ? (
                         <CustomButton
                             text={vendor ? "Mark Completed" : "Confirm Completion"}
                             width={"full"}
-                            minW={"0"}
                             backgroundColor={"#10B981"}
                             color={"white"}
                             borderRadius={"full"}
@@ -679,24 +674,36 @@ export function BookingDetailsModalContent({
                             isLoading={isMarkingDone}
                             onClick={onMarkDone}
                         />
-                    </Grid>
-                )}
-
-                {(status === "CANCELLED" || status === "REJECTED") && (
-                    <CustomButton
-                        text={"Delete Record"}
-                        width={"full"}
-                        backgroundColor={"transparent"}
-                        color={"#DC2626"}
-                        borderWidth={"1px"}
-                        borderColor={"#FECACA"}
-                        borderRadius={"full"}
-                        height={"44px"}
-                        fontSize={"13px"}
-                        isLoading={isDeleting}
-                        onClick={onDelete}
-                    />
-                )}
+                    ) : (
+                        <Grid templateColumns={"repeat(2, minmax(0, 1fr))"} gap={"3"} w={"full"}>
+                            <CustomButton
+                                text={"Cancel"}
+                                width={"full"}
+                                minW={"0"}
+                                backgroundColor={"transparent"}
+                                color={"#DC2626"}
+                                borderWidth={"1px"}
+                                borderColor={"#FECACA"}
+                                borderRadius={"full"}
+                                height={"44px"}
+                                fontSize={"13px"}
+                                isLoading={isCancelling}
+                                onClick={onCancel}
+                            />
+                            <CustomButton
+                                text={vendor ? "Mark Completed" : "Confirm Completion"}
+                                width={"full"}
+                                minW={"0"}
+                                backgroundColor={"#10B981"}
+                                color={"white"}
+                                borderRadius={"full"}
+                                height={"44px"}
+                                fontSize={"13px"}
+                                isLoading={isMarkingDone}
+                                onClick={onMarkDone}
+                            />
+                        </Grid>
+                    ))}
             </Box>
         </Flex>
     );
