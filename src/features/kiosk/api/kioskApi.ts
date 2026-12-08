@@ -176,6 +176,11 @@ export const kioskApi = {
         return res.data;
     },
 
+    markRentalAsDone: async (id: string) => {
+        const res = await httpService.post(API_ENDPOINTS.RENTALS.MARK_AS_DONE(id));
+        return res.data;
+    },
+
     getServiceById: async (id: string): Promise<IService | undefined> => {
         const res = await httpService.get(API_ENDPOINTS.BUSINESS_SERVICE.SINGLE(id));
         const data = res.data?.content ?? res.data;

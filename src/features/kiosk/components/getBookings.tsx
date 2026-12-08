@@ -213,7 +213,14 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
                 onCancel={() => cancelBooking.mutate(selected.id)}
                 onDelete={() => deleteBooking.mutate(selected.id)}
                 isUpdatingPrice={updatePrice.isPending}
-                isResponding={acceptOrDecline.isPending}
+                isAccepting={
+                    acceptOrDecline.isPending &&
+                    acceptOrDecline.variables?.accepted === true
+                }
+                isDeclining={
+                    acceptOrDecline.isPending &&
+                    acceptOrDecline.variables?.accepted === false
+                }
                 isPaying={payForDonation.isPending}
                 isMarkingDone={markDone.isPending}
                 isCancelling={cancelBooking.isPending}
