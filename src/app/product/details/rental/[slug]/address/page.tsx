@@ -1,17 +1,18 @@
 "use client";
 import React, { useState } from "react";
-import { Flex, Text } from "@chakra-ui/react";
+import { Box, Flex, Text } from "@chakra-ui/react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { IoIosArrowBack } from "react-icons/io";
+import moment from "moment";
 import useCustomTheme from "@/hooks/useTheme";
 import { useFetchData } from "@/hooks/useFetchData";
 import { IAddress, IRental } from "@/types/product";
-import { LoadingAnimation, ProductImageScroller } from "@/components/shared";
-import { CustomButton, CustomInput } from "@/components/custom";
+import { CustomButton, LoadingAnimation, ProductImageScroller } from "@/components/shared";
 import AddressManager from "@/features/kiosk/components/addressManager";
+import { kioskApi } from "@/features/kiosk/api/kioskApi";
+import { getRentalPriceDisplay } from "@/features/kiosk/utils";
 import { API_ENDPOINTS, ROUTES } from "@/constants/urls";
-import httpService from "@/lib/httpService";
 import { toaster } from "@/components/ui/toaster";
 import { useDetails } from "@/store/useUserDetails";
 import { formatNumber } from "@/utils/numberFormat";
@@ -22,7 +23,14 @@ export default function RentalAddressPage() {
     const slug = String(params?.slug || "");
     const query = useSearchParams();
     const router = useRouter();
+    const queryClient = useQueryClient();
+
     const frequency = Math.max(1, Number(query?.get("frequency") || 1));
+    const quantity = Math.max(1, Number(query?.get("quantity") || 1));
+    const durationFrequencyParam = (query?.get("durationFrequency") || "").toUpperCase();
+    const startDate = query?.get("startDate") || "";
+    const endDate = query?.get("endDate") || "";
+    const queryPrice = Number(query?.get("price") || 0);
 
     const {
         mainBackgroundColor,
@@ -35,8 +43,6 @@ export default function RentalAddressPage() {
 
     const { userId } = useDetails((state) => state);
     const [selectedAddress, setSelectedAddress] = useState<IAddress | null>(null);
-    const [startDate, setStartDate] = useState("");
-    const [endDate, setEndDate] = useState("");
 
     const { data, isLoading } = useFetchData<any>({
         name: `rental-address-item-${slug}`,
@@ -46,27 +52,51 @@ export default function RentalAddressPage() {
     });
 
     const rental: IRental | undefined = data?.content?.[0] || data;
-    const total = Number(rental?.price || 0) * frequency;
+    const priceInfo = getRentalPriceDisplay(rental);
+    const durationFrequency: "DAILY" | "HOURLY" =
+        durationFrequencyParam === "HOURLY" || durationFrequencyParam === "DAILY"
+            ? durationFrequencyParam
+            : priceInfo.primarySuffix === "hr"
+              ? "HOURLY"
+              : "DAILY";
+    const unitPrice =
+        durationFrequency === "HOURLY"
+            ? priceInfo.hourlyPrice || priceInfo.primaryPrice
+            : priceInfo.dailyPrice || priceInfo.primaryPrice;
+    const total = queryPrice > 0 ? queryPrice : Number(unitPrice || 0) * frequency * quantity;
+
+    const parseDateMs = (raw: string): number | undefined => {
+        if (!raw) return undefined;
+        const ms = /^\d+$/.test(raw) ? Number(raw) : new Date(raw).getTime();
+        return Number.isNaN(ms) ? undefined : ms;
+    };
+    const startDateMs = parseDateMs(startDate);
+    const endDateMs = parseDateMs(endDate);
 
     const createReceipt = useMutation({
-        mutationFn: () =>
-            httpService.post(API_ENDPOINTS.RECEIPTS.CREATE, {
+        mutationFn: () => {
+            if (!rental || !selectedAddress) throw new Error("Missing details");
+            return kioskApi.createReceipt({
                 userID: userId,
-                rentalID: rental?.id,
-                addressedId: selectedAddress?.id,
+                rentalID: rental.id,
+                addressedId: selectedAddress.id,
+                approvalStatus: "PENDING",
                 frequency,
-                quantity: 1,
-                durationFrequency: rental?.frequency || "DAILY",
+                quantity,
+                durationFrequency,
                 price: total,
-                startDate: startDate ? new Date(startDate).toISOString() : undefined,
-                endDate: endDate ? new Date(endDate).toISOString() : undefined,
-            }),
+                startDate: startDateMs,
+                endDate: endDateMs,
+            });
+        },
         onSuccess: () => {
             toaster.create({
                 title: "Rental request sent!",
                 type: "success",
                 closable: true,
             });
+            queryClient.invalidateQueries({ queryKey: ["my-rental-receipts"] });
+            queryClient.invalidateQueries({ queryKey: ["vendor-rental-receipts"] });
             router.push(ROUTES.KIOSK.HUB("myreciept"));
         },
         onError: (err: any) => {
@@ -96,43 +126,18 @@ export default function RentalAddressPage() {
                         <IoIosArrowBack size={"18px"} />
                     </Flex>
                     <Text fontSize={"22px"} fontWeight={"700"} color={headerTextColor}>
-                        Rental Schedule & Address
+                        Delivery Address & Confirmation
                     </Text>
                 </Flex>
 
                 <LoadingAnimation loading={isLoading}>
                     <Flex gap={"6"} flexDir={["column", "column", "row"]}>
-                        <Flex flex={"1.3"} flexDir={"column"} gap={"5"}>
-                            <Flex
-                                p={"4"}
-                                rounded={"20px"}
-                                borderWidth={"1px"}
-                                borderColor={borderColor}
-                                bgColor={mainBackgroundColor}
-                                gap={"3"}
-                                flexDir={["column", "row"]}
-                            >
-                                <CustomInput
-                                    label="Start Date *"
-                                    type="datetime-local"
-                                    value={startDate}
-                                    onValueChange={setStartDate}
-                                    height={"44px"}
-                                />
-                                <CustomInput
-                                    label="End Date *"
-                                    type="datetime-local"
-                                    value={endDate}
-                                    onValueChange={setEndDate}
-                                    height={"44px"}
-                                />
-                            </Flex>
-
+                        <Box flex={"1.3"}>
                             <AddressManager
                                 selectedAddressId={selectedAddress?.id || ""}
                                 onSelectAddress={setSelectedAddress}
                             />
-                        </Flex>
+                        </Box>
 
                         {rental && (
                             <Flex
@@ -147,7 +152,7 @@ export default function RentalAddressPage() {
                                 h={"fit-content"}
                                 shadow={"sm"}
                             >
-                                <Text fontSize={"16px"} fontWeight={"700"}>
+                                <Text fontSize={"16px"} fontWeight={"700"} color={headerTextColor}>
                                     Rental Summary
                                 </Text>
                                 <ProductImageScroller
@@ -157,18 +162,43 @@ export default function RentalAddressPage() {
                                     rounded={"16px"}
                                 />
                                 <Flex flexDir={"column"} gap={"1.5"} fontSize={"13px"}>
-                                    <Text fontSize={"15px"} fontWeight={"700"}>
+                                    <Text fontSize={"15px"} fontWeight={"700"} color={headerTextColor}>
                                         {capitalizeFLetter(rental.name)}
                                     </Text>
+                                    <Flex justifyContent={"space-between"}>
+                                        <Text color={bodyTextColor}>Rate</Text>
+                                        <Text fontWeight={"600"}>
+                                            {formatNumber(unitPrice)} /{" "}
+                                            {durationFrequency === "HOURLY" ? "hr" : "day"}
+                                        </Text>
+                                    </Flex>
                                     <Flex justifyContent={"space-between"}>
                                         <Text color={bodyTextColor}>Duration</Text>
                                         <Text fontWeight={"600"}>
                                             {frequency}{" "}
-                                            {rental.frequency?.toLowerCase() === "hourly"
-                                                ? "hour(s)"
-                                                : "day(s)"}
+                                            {durationFrequency === "HOURLY" ? "hour(s)" : "day(s)"}
                                         </Text>
                                     </Flex>
+                                    <Flex justifyContent={"space-between"}>
+                                        <Text color={bodyTextColor}>Quantity</Text>
+                                        <Text fontWeight={"600"}>{quantity}</Text>
+                                    </Flex>
+                                    {startDateMs && (
+                                        <Flex justifyContent={"space-between"}>
+                                            <Text color={bodyTextColor}>Start Date</Text>
+                                            <Text fontWeight={"600"}>
+                                                {moment(startDateMs).format("MMM D, YYYY · h:mm A")}
+                                            </Text>
+                                        </Flex>
+                                    )}
+                                    {endDateMs && (
+                                        <Flex justifyContent={"space-between"}>
+                                            <Text color={bodyTextColor}>End Date</Text>
+                                            <Text fontWeight={"600"}>
+                                                {moment(endDateMs).format("MMM D, YYYY · h:mm A")}
+                                            </Text>
+                                        </Flex>
+                                    )}
                                     <Flex
                                         justifyContent={"space-between"}
                                         pt={"3"}
@@ -190,7 +220,7 @@ export default function RentalAddressPage() {
                                     height={"48px"}
                                     borderRadius={"full"}
                                     isLoading={createReceipt.isPending}
-                                    disable={!selectedAddress || !startDate}
+                                    disable={!selectedAddress}
                                     onClick={() => createReceipt.mutate()}
                                 />
                             </Flex>

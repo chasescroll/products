@@ -7,6 +7,7 @@ import { useDetails } from "@/store/useUserDetails";
 import type { IAddress } from "@/types/product";
 import { kioskApi } from "../api/kioskApi";
 import { kioskQueryKeys } from "../api/queryKeys";
+import type { MapLocationValue } from "../components/mapLocationPicker";
 
 export interface UseAddressManagerParams {
     userId?: string;
@@ -28,6 +29,7 @@ export function useAddressManager({
     const [phone, setPhone] = useState("");
     const [landmark, setLandmark] = useState("");
     const [locationDetails, setLocationDetails] = useState("");
+    const [mapLocation, setMapLocation] = useState<MapLocationValue>({});
 
     const queryKey = kioskQueryKeys.addresses(userId);
 
@@ -48,19 +50,50 @@ export function useAddressManager({
         setPhone("");
         setLandmark("");
         setLocationDetails("");
+        setMapLocation({});
+    };
+
+    const handleMapLocationChange = (loc: MapLocationValue) => {
+        setMapLocation(loc);
+        if (loc.state) setStateName(loc.state);
+        if (loc.lga || loc.city) setLga(loc.lga || loc.city || "");
+        if (loc.locationDetails || loc.address) {
+            setLocationDetails(loc.locationDetails || loc.address || "");
+        }
     };
 
     const createMutation = useMutation({
-        mutationFn: () =>
-            kioskApi.createAddress({
+        mutationFn: () => {
+            const resolvedState = stateName || mapLocation.state || "";
+            const resolvedLga = lga.trim() || mapLocation.lga || mapLocation.city || "";
+            const resolvedDetails =
+                locationDetails.trim() ||
+                mapLocation.locationDetails ||
+                mapLocation.address ||
+                "";
+
+            return kioskApi.createAddress({
                 userId,
-                state: stateName,
-                lga: lga.trim(),
+                state: resolvedState,
+                lga: resolvedLga,
                 phone: phone.trim(),
                 landmark: landmark.trim(),
                 isDefault: addresses.length === 0,
-                location: { locationDetails: locationDetails.trim() },
-            }),
+                location: {
+                    link: "",
+                    address: mapLocation.address || resolvedDetails,
+                    country: mapLocation.country || "Nigeria",
+                    street: mapLocation.street || "",
+                    city: mapLocation.city || resolvedLga,
+                    zipcode: mapLocation.zipcode || "",
+                    state: resolvedState,
+                    locationDetails: resolvedDetails,
+                    latlng: mapLocation.latlng || "",
+                    placeIds: mapLocation.placeIds || "",
+                    toBeAnnounced: false,
+                },
+            });
+        },
         onSuccess: (created) => {
             toaster.create({
                 title: "Address saved",
@@ -106,9 +139,14 @@ export function useAddressManager({
     });
 
     const handleSaveAddress = () => {
-        if (!stateName || !locationDetails.trim() || !phone.trim()) {
+        const resolvedAddress =
+            locationDetails.trim() ||
+            mapLocation.locationDetails ||
+            mapLocation.address ||
+            "";
+        if (!resolvedAddress || !phone.trim()) {
             toaster.create({
-                title: "State, street address, and phone are required",
+                title: "Location on map and phone number are required",
                 type: "warning",
                 closable: true,
             });
@@ -132,6 +170,8 @@ export function useAddressManager({
         setLandmark,
         locationDetails,
         setLocationDetails,
+        mapLocation,
+        handleMapLocationChange,
         stateOptions,
         isSaving: createMutation.isPending,
         isDeleting: deleteMutation.isPending,

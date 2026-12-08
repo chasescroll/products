@@ -144,6 +144,17 @@ describe("urls.ts", () => {
     });
 
     describe("EXTERNAL_LINKS", () => {
+        it("automatically appends chase_token cookie to dashboard URLs", () => {
+            document.cookie = "chase_token=abc-token-123; path=/";
+            expect(EXTERNAL_LINKS.DASHBOARD_CHATS("c-1")).toBe(
+                `${BASE_URLS.DASHBOARD}/dashboard/chats?activeID=c-1&token=abc-token-123`
+            );
+            expect(EXTERNAL_LINKS.DASHBOARD_PROFILE("u-1", { theme: "dark" })).toBe(
+                `${BASE_URLS.DASHBOARD}/dashboard/profile/u-1?theme=dark&token=abc-token-123`
+            );
+            document.cookie = "chase_token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+        });
+
         it("builds share, dashboard, and google maps URLs from BASE_URLS", () => {
             expect(EXTERNAL_LINKS.SHARE_PRODUCT("prod-1")).toBe(
                 `${BASE_URLS.SHARE}/product?id=prod-1`

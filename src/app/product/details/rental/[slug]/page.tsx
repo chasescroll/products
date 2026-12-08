@@ -18,6 +18,9 @@ import {
     UserImage,
 } from "@/components/shared";
 import ReviewsSection from "@/features/kiosk/components/reviewsSection";
+import RentalRequestModalContent from "@/features/kiosk/components/rentalRequestModalContent";
+import { getRentalPriceDisplay } from "@/features/kiosk/utils";
+import { useModal } from "@/store/useRootModalStore";
 import { IMAGE_URL } from "@/lib/legacyUrls";
 import { capitalizeFLetter } from "@/utils/capitalLetter";
 import { formatNumber } from "@/utils/numberFormat";
@@ -37,6 +40,7 @@ export default function RentalDetailPage() {
 
     const [activeImg, setActiveImg] = useState(0);
     const [duration, setDuration] = useState(1);
+    const [requestModalOpen, setRequestModalOpen] = useState(false);
 
     const { data, isLoading } = useFetchData<any>({
         name: `kiosk-rental-detail-${slug}`,
@@ -48,9 +52,25 @@ export default function RentalDetailPage() {
     const rental: IRental | undefined = data?.content?.[0] || data;
     const isOwner = rental?.creator?.userId === userId;
     const images = (rental?.images || []).filter(Boolean);
-    const unitLabel =
-        rental?.frequency?.toLowerCase() === "hourly" ? "hour" : "day";
+    const priceInfo = getRentalPriceDisplay(rental);
+    const unitLabel = priceInfo.primarySuffix === "hr" ? "hour" : "day";
     const maxDuration = Math.max(1, Number(rental?.maximiumNumberOfDays || 30));
+
+    useModal({
+        open: requestModalOpen && Boolean(rental),
+        size: "lg",
+        title: "Request Rental",
+        closeBtn: true,
+        close: () => setRequestModalOpen(false),
+        children: rental ? (
+            <RentalRequestModalContent
+                rental={rental}
+                initialDuration={duration}
+                initialFrequency={priceInfo.primarySuffix === "hr" ? "HOURLY" : "DAILY"}
+                onClose={() => setRequestModalOpen(false)}
+            />
+        ) : null,
+    });
 
     const resolveSrc = (img?: string) =>
         !img ? "" : img.startsWith("http") ? img : `${IMAGE_URL}${img}`;
@@ -187,20 +207,31 @@ export default function RentalDetailPage() {
                                         )}
                                     </Flex>
 
-                                    <Text fontSize={["24px", "28px"]} fontWeight={"800"} color={primaryColor}>
-                                        {formatNumber(rental.price || 0)}
-                                        <span style={{ fontSize: "14px", fontWeight: 500, color: bodyTextColor }}>
-                                            {" "}
-                                            / {unitLabel}
-                                        </span>
-                                    </Text>
+                                    <Flex gap={"4"} alignItems={"baseline"} flexWrap={"wrap"}>
+                                        <Text fontSize={["24px", "28px"]} fontWeight={"800"} color={primaryColor}>
+                                            {formatNumber(priceInfo.primaryPrice)}
+                                            <span style={{ fontSize: "14px", fontWeight: 500, color: bodyTextColor }}>
+                                                {" "}
+                                                / {priceInfo.primarySuffix}
+                                            </span>
+                                        </Text>
+                                        {priceInfo.secondaryPrice && priceInfo.secondaryPrice > 0 && (
+                                            <Text fontSize={["18px", "20px"]} fontWeight={"700"} color={headerTextColor}>
+                                                {formatNumber(priceInfo.secondaryPrice)}
+                                                <span style={{ fontSize: "13px", fontWeight: 500, color: bodyTextColor }}>
+                                                    {" "}
+                                                    / {priceInfo.secondarySuffix}
+                                                </span>
+                                            </Text>
+                                        )}
+                                    </Flex>
 
                                     <Text fontSize={"14px"} color={bodyTextColor} lineHeight={"1.6"}>
                                         {rental.description}
                                     </Text>
 
                                     {!isOwner ? (
-                                        <Flex gap={"3"} alignItems={"center"} pt={"2"} flexWrap={"wrap"}>
+                                        <Flex gap={"3"} pt={"2"} flexDir={["column", "row", "row"]} h={"full"} >
                                             <Flex
                                                 alignItems={"center"}
                                                 gap={"3"}
@@ -208,6 +239,7 @@ export default function RentalDetailPage() {
                                                 borderColor={borderColor}
                                                 rounded={"full"}
                                                 px={"3.5"}
+                                                w={"fit-content"}
                                                 h={"46px"}
                                             >
                                                 <Box
@@ -234,29 +266,27 @@ export default function RentalDetailPage() {
                                                     <FiPlus />
                                                 </Box>
                                             </Flex>
+                                            <Flex h={"48px"} >
 
-                                            <CustomButton
-                                                flex={"1"}
-                                                minW={"200px"}
-                                                height={"48px"}
-                                                borderRadius={"full"}
-                                                onClick={() =>
-                                                    router.push(
-                                                        `/product/details/rental/${slug}/address?frequency=${duration}`
-                                                    )
-                                                }
-                                                text={
-                                                    <Flex alignItems={"center"} gap={"2"}>
-                                                        <FiCalendar size={"16px"} />
-                                                        <Text>
-                                                            Request Rental •{" "}
-                                                            {formatNumber(
-                                                                Number(rental.price || 0) * duration
-                                                            )}
-                                                        </Text>
-                                                    </Flex>
-                                                }
-                                            />
+                                                <CustomButton
+                                                    flex={"1"}
+                                                    minW={"200px"}
+                                                    height={"48px"}
+                                                    borderRadius={"full"}
+                                                    onClick={() => setRequestModalOpen(true)}
+                                                    text={
+                                                        <Flex alignItems={"center"} gap={"2"}>
+                                                            <FiCalendar size={"16px"} />
+                                                            <Text>
+                                                                Request Rental •{" "}
+                                                                {formatNumber(
+                                                                    priceInfo.primaryPrice * duration
+                                                                )}
+                                                            </Text>
+                                                        </Flex>
+                                                    }
+                                                />
+                                            </Flex>
                                         </Flex>
                                     ) : (
                                         <CustomButton

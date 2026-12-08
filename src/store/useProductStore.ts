@@ -83,7 +83,7 @@ export const defaultRentalData: IRentalDraft = {
     category: "",
     price: "",
     frequency: "DAILY",
-    maximiumNumberOfDays: 1,
+    maximiumNumberOfDays: "",
     images: [],
     location: { ...defaultLocation },
 };

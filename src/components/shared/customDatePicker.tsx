@@ -16,14 +16,15 @@ import { useColorMode } from "@/components/ui/color-mode";
 
 interface IProps {
     name: Array<string>;
-    value: string;
-    start?: string
-    end?: string;
+    value: string | number;
+    start?: string | number
+    end?: string | number;
     setValue: (name: string, value: any) => void,
     errors?: any,
     touched?: any,
     label?: string,
-    index?: number
+    index?: number,
+    disabled?: boolean
 }
 
 export default function CustomDatePicker(
@@ -36,7 +37,8 @@ export default function CustomDatePicker(
         errors,
         end,
         setValue,
-        index = 0
+        index = 0,
+        disabled = false
     }: IProps) {
 
     const {
@@ -90,17 +92,19 @@ export default function CustomDatePicker(
                 setTempDate(dayjs(item))
             }
         } else {
-            if (name[0] === "startDate") {
+            if (name[0] === "startDate" && name.length >= 4) {
                 setValue(name[0], Date.parse(new Date(item).toJSON()))
                 setValue(name[1], Date.parse(new Date(item).toJSON()))
                 setValue(name[2], null)
                 setValue(name[3], null)
                 setTempDate(dayjs(item))
             } else { 
-                name.map((itemname) => {
-                    setValue(itemname, Date.parse(new Date(item).toJSON()))
-                    setTempDate(dayjs(item))
+                name.forEach((itemname) => {
+                    if (itemname) {
+                        setValue(itemname, Date.parse(new Date(item).toJSON()))
+                    }
                 })
+                setTempDate(dayjs(item))
             }
         }
     }
@@ -108,12 +112,16 @@ export default function CustomDatePicker(
     useEffect(() => {
         if (value) {
             setTempDate(dayjs(value))
+        } else {
+            setTempDate(null)
         }
-    }, [])
+    }, [value])
 
     useModal({
-        open,
+        open: !disabled && open,
         width: "fit",
+        title: "Select Date & Time",
+        closeBtn: true,
         close: () => setOpen(false),
         children: (
             <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -219,8 +227,10 @@ export default function CustomDatePicker(
     })
 
     useModal({
-        open: time,
+        open: !disabled && time,
         width: "fit",
+        title: "Select Time",
+        closeBtn: true,
         close: () => setTime(false),
         children: (
             <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -259,17 +269,17 @@ export default function CustomDatePicker(
     return (
         <Flex pos={"relative"} w={"full"} flexDir={"column"} gap={"0.5"} >
             <Text fontSize={"14px"} fontWeight={"medium"} >{label?.replace("*", "")}<span style={{ color: "red", fontSize: "16px" }} >{label?.includes("*") ? "*" : ""}</span></Text>
-            <Flex flexDir={"column"} color={headerTextColor} gap={"1"} rounded={"full"} >
-                <Flex rounded={"full"} display={["none", "none", "flex"]} cursor={"pointer"} onClick={() => setOpen(true)} borderWidth={"1px"} justifyContent={"space-between"} alignItems={"center"} px={"3"} fontSize={"14px"} h={"45px"} >
+            <Flex flexDir={"column"} color={headerTextColor} gap={"1"} rounded={"full"} opacity={disabled ? 0.65 : 1} >
+                <Flex rounded={"full"} display={["none", "none", "flex"]} cursor={disabled ? "not-allowed" : "pointer"} onClick={() => !disabled && setOpen(true)} borderWidth={"1px"} justifyContent={"space-between"} alignItems={"center"} px={"3"} fontSize={"14px"} h={"45px"} >
                     {!value ? "Select Date And Time" : dateTimeFormat(value)}
                     <CalendarIcon />
                 </Flex>
                 <Flex display={["flex", "flex", "none"]} gap={"3"} >
-                    <Flex rounded={"full"} cursor={"pointer"} w={"full"} onClick={() => setOpen(true)} borderWidth={"1px"} justifyContent={"space-between"} alignItems={"center"} px={"3"} fontSize={"14px"} h={"45px"} >
+                    <Flex rounded={"full"} cursor={disabled ? "not-allowed" : "pointer"} w={"full"} onClick={() => !disabled && setOpen(true)} borderWidth={"1px"} justifyContent={"space-between"} alignItems={"center"} px={"3"} fontSize={"14px"} h={"45px"} >
                         {!value ? "Select Date" : dateFormatDashboad(value)}
                         <CalendarIcon />
                     </Flex>
-                    <Flex rounded={"full"} gap={"2"} w={"full"} maxW={"120px"} cursor={"pointer"} onClick={() => setTime(true)} borderWidth={"1px"} justifyContent={"space-between"} alignItems={"center"} px={"3"} fontSize={"14px"} h={"45px"} >
+                    <Flex rounded={"full"} gap={"2"} w={"full"} maxW={"120px"} cursor={disabled ? "not-allowed" : "pointer"} onClick={() => !disabled && setTime(true)} borderWidth={"1px"} justifyContent={"space-between"} alignItems={"center"} px={"3"} fontSize={"14px"} h={"45px"} >
                         {!value ? "00:00" : timeFormat(value)}
                         <ClockIcon />
                     </Flex>

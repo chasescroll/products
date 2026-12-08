@@ -14,6 +14,64 @@ import { CustomButton } from '@/components/shared';
 import { useMapModal } from '@/store/useMapModal';
 // import { toaster } from '@/components/ui/toaster';
 
+export interface ParsedMapPlaceDetails {
+    address?: string;
+    locationDetails?: string;
+    state?: string;
+    lga?: string;
+    city?: string;
+    street?: string;
+    country?: string;
+    zipcode?: string;
+    placeIds?: string;
+    latlng?: string;
+}
+
+export function extractPlaceDetails(
+    geocodeResult: any,
+    fallbackAddress?: string,
+    coords?: { lat?: number; lng?: number }
+): ParsedMapPlaceDetails {
+    const components: Array<{ long_name: string; types: string[] }> =
+        geocodeResult?.address_components || [];
+    const findComp = (type: string) =>
+        components.find((c) => c.types?.includes(type))?.long_name || "";
+
+    const streetNumber = findComp("street_number");
+    const route = findComp("route");
+    const street = [streetNumber, route].filter(Boolean).join(" ");
+    const lga =
+        findComp("administrative_area_level_2") ||
+        findComp("sublocality_level_1") ||
+        findComp("sublocality") ||
+        findComp("locality");
+    const city =
+        findComp("locality") ||
+        findComp("administrative_area_level_2") ||
+        findComp("sublocality");
+    const state = findComp("administrative_area_level_1");
+    const country = findComp("country");
+    const zipcode = findComp("postal_code");
+    const formatted = geocodeResult?.formatted_address || fallbackAddress || "";
+    const latlng =
+        coords?.lat !== undefined && coords?.lng !== undefined
+            ? `${coords.lat} ${coords.lng}`
+            : undefined;
+
+    return {
+        address: formatted,
+        locationDetails: formatted,
+        state,
+        lga,
+        city,
+        street,
+        country,
+        zipcode,
+        placeIds: geocodeResult?.place_id || state,
+        latlng,
+    };
+}
+
 interface Props {
   hidesearch?: boolean,
   height?: string,
@@ -25,6 +83,7 @@ interface Props {
   setMarker?: any,
   setAddress?: any,
   setState?: any,
+  onPlaceDetails?: (details: ParsedMapPlaceDetails) => void,
   onDone?: () => void
 }
 
@@ -41,6 +100,7 @@ function MapView(props: Props) {
     setMarker,
     setAddress,
     setState,
+    onPlaceDetails,
     onDone
   } = props
 
@@ -98,8 +158,13 @@ function MapView(props: Props) {
             let newState = results[0]?.address_components[results[0]?.address_components?.length - 1]?.types[0] === "country" ? results[0]?.address_components[results[0]?.address_components?.length - 2]?.long_name : results[0]?.address_components[results[0]?.address_components?.length - 3]?.long_name
 
             setState(newState);
-            
-            setAddress(address)
+            setAddress(address);
+            onPlaceDetails?.(
+              extractPlaceDetails(results[0], address, {
+                lat: e.latLng.lat(),
+                lng: e.latLng.lng(),
+              })
+            );
           } else {
             console.error('Error fetching address:', status);
           }
@@ -173,7 +238,7 @@ function MapView(props: Props) {
           onClick={onMapClick}>
           {/* <UserLocation panTo={panTo}/>   */}
           {!hidesearch && (
-            <MapSearch setState={setState} setMarker={setMarker} setAddress={setAddress} center={center} panTo={panTo} />
+            <MapSearch setState={setState} setMarker={setMarker} setAddress={setAddress} onPlaceDetails={onPlaceDetails} center={center} panTo={panTo} />
           )}
           {directionsResponse && (
             <DirectionsRenderer directions={directionsResponse} />

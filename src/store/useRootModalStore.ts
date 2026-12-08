@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useId } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { create } from "zustand";
 
 export type ModalSize =
@@ -132,21 +132,27 @@ export function useModal(options: ModalOptions) {
     const modalId = options.id || generatedId;
     const upsertModal = useRootModalStore((state) => state.upsertModal);
     const removeModal = useRootModalStore((state) => state.removeModal);
+    const wasOpenRef = useRef(false);
 
     useEffect(() => {
         if (options.open) {
+            wasOpenRef.current = true;
             upsertModal(modalId, {
                 ...options,
                 id: modalId,
             });
-        } else {
+        } else if (wasOpenRef.current) {
+            wasOpenRef.current = false;
             removeModal(modalId);
         }
     });
 
     useEffect(() => {
         return () => {
-            removeModal(modalId);
+            if (wasOpenRef.current) {
+                wasOpenRef.current = false;
+                removeModal(modalId);
+            }
         };
     }, [modalId, removeModal]);
 }

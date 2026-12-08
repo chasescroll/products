@@ -39,6 +39,24 @@ export const buildUrl = (path: string, query?: QueryParams): string => {
     return path.includes("?") ? `${path}&${qs}` : `${path}?${qs}`;
 };
 
+const getAuthToken = (): string | undefined => {
+    if (typeof document === "undefined") return undefined;
+    const match = document.cookie.match(/(?:^|;\s*)chase_token=([^;]*)/);
+    return match ? decodeURIComponent(match[1]) : undefined;
+};
+
+export const buildDashboardUrl = (
+    path: string,
+    query?: QueryParams
+): string => {
+    const token = query?.token ?? getAuthToken();
+    const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+    return buildUrl(`${BASE_URLS.DASHBOARD}${normalizedPath}`, {
+        ...query,
+        token: token || undefined,
+    });
+};
+
 export const assetUrl = (path: string): string => {
     if (!path) return "";
     if (/^https?:\/\//i.test(path)) return path;
@@ -81,6 +99,7 @@ export const API_ENDPOINTS = {
         BASE: "/business",
     },
     BUSINESS_SERVICE: {
+        ANALYTICS: "/business-service/analytics",
         CATEGORIES: "/business-service/categories",
         CREATE: "/business-service/create",
         DELETE: (id: string) =>
@@ -197,6 +216,7 @@ export const API_ENDPOINTS = {
         WALLET_BALANCE: "/payments/api/wallet/balance",
     },
     PRODUCTS: {
+        ANALYTICS: "/products/analytics",
         CATEGORIES: "/products/categories",
         CREATE: "/products/create",
         DELETE: (id: string) => `/products/${encodeURIComponent(id)}`,
@@ -218,6 +238,7 @@ export const API_ENDPOINTS = {
             buildUrl(`/reciept/update/${encodeURIComponent(id)}`, { status }),
     },
     RENTALS: {
+        ANALYTICS: "/rental/analytics",
         CATEGORIES: "/rental/categories",
         CREATE: "/rental/create",
         DELETE: (id: string) => `/rental/delete/${encodeURIComponent(id)}`,
@@ -315,44 +336,45 @@ export const ROUTES = {
 
 // ── External & cross-app links ──
 export const EXTERNAL_LINKS = {
-    DASHBOARD_CHATS: (activeId: string) =>
-        buildUrl(`${BASE_URLS.DASHBOARD}/dashboard/chats`, {
+    DASHBOARD_CHATS: (activeId: string, query?: QueryParams) =>
+        buildDashboardUrl("/dashboard/chats", {
             activeID: activeId,
+            ...query,
         }),
     DASHBOARD_EVENT_SETTINGS: (id: string, query?: QueryParams) =>
-        buildUrl(
-            `${BASE_URLS.DASHBOARD}/dashboard/settings/event-dashboard/${encodeURIComponent(id)}`,
+        buildDashboardUrl(
+            `/dashboard/settings/event-dashboard/${encodeURIComponent(id)}`,
             query
         ),
     DASHBOARD_EVENT_DONATE: (id: string, query?: QueryParams) =>
-        buildUrl(
-            `${BASE_URLS.DASHBOARD}/dashboard/settings/event-dashboard/${encodeURIComponent(id)}/donate`,
+        buildDashboardUrl(
+            `/dashboard/settings/event-dashboard/${encodeURIComponent(id)}/donate`,
             query
         ),
     DASHBOARD_KIOSK_CREATE: (query?: QueryParams) =>
-        buildUrl(`${BASE_URLS.DASHBOARD}/dashboard/kisok/create`, query),
+        buildDashboardUrl("/dashboard/kisok/create", query),
     DASHBOARD_KIOSK_DETAIL: (id: string, query?: QueryParams) =>
-        buildUrl(
-            `${BASE_URLS.DASHBOARD}/dashboard/kisok/details/${encodeURIComponent(id)}`,
+        buildDashboardUrl(
+            `/dashboard/kisok/details/${encodeURIComponent(id)}`,
             query
         ),
     DASHBOARD_PAYMENT_DETAILS: (query?: QueryParams) =>
-        buildUrl(
-            `${BASE_URLS.DASHBOARD}/dashboard/settings/payment/details`,
-            query
-        ),
+        buildDashboardUrl("/dashboard/settings/payment/details", query),
     DASHBOARD_PROFILE: (userId: string, query?: QueryParams) =>
-        buildUrl(
-            `${BASE_URLS.DASHBOARD}/dashboard/profile/${encodeURIComponent(userId)}`,
+        buildDashboardUrl(
+            `/dashboard/profile/${encodeURIComponent(userId)}`,
             query
         ),
     DASHBOARD_PROFILE_KIOSK: (userId: string, query?: QueryParams) =>
-        buildUrl(
-            `${BASE_URLS.DASHBOARD}/dashboard/profile/${encodeURIComponent(userId)}/kiosk`,
+        buildDashboardUrl(
+            `/dashboard/profile/${encodeURIComponent(userId)}/kiosk`,
             query
         ),
-    DASHBOARD_SERVICE_DETAIL: (id: string) =>
-        `${BASE_URLS.DASHBOARD}/dashboard/kisok/service/${encodeURIComponent(id)}`,
+    DASHBOARD_SERVICE_DETAIL: (id: string, query?: QueryParams) =>
+        buildDashboardUrl(
+            `/dashboard/kisok/service/${encodeURIComponent(id)}`,
+            query
+        ),
     GOOGLE_MAPS_DIRECTIONS: (
         originLat: number,
         originLng: number,

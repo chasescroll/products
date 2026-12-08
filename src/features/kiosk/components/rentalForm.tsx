@@ -90,49 +90,49 @@ export function RentalForm({ editId }: RentalFormProps) {
                     />
                 </Grid>
 
+
+                <Flex flexDir={"row"} gap={"4"}>
+                    {(rentaldata.frequency === "BOTH" || rentaldata.frequency === "DAILY") && (
+                        <Flex w={"full"} >
+                            <CustomInput
+                                label={"Daily Price (NGN)"}
+                                type={"number"}
+                                value={dailyPrice}
+                                onValueChange={setDailyPrice}
+                                placeholder={"0"}
+                            />
+                        </Flex>
+                    )}
+                    {(rentaldata.frequency === "BOTH" || rentaldata.frequency === "HOURLY") && (
+                        <Flex w={"full"} >
+                            <CustomInput
+                                label={"Hourly Price (NGN)"}
+                                type={"number"}
+                                value={hourlyPrice}
+                                onValueChange={setHourlyPrice}
+                                placeholder={"0"}
+                            />
+                        </Flex>
+                    )}
+                </Flex>
                 <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
-                    <CustomInput
-                        label={"Price (NGN) *"}
-                        type={"number"}
-                        value={rentaldata.price}
-                        onValueChange={(val) => updateRental({ price: val })}
-                        placeholder={"0"}
-                    />
                     <CustomInput
                         label={"Max Rental Days"}
                         type={"number"}
                         value={rentaldata.maximiumNumberOfDays}
                         onValueChange={(val) =>
-                            updateRental({ maximiumNumberOfDays: Number(val) || 1 })
+                            updateRental({ maximiumNumberOfDays: val })
                         }
+                        placeholder={"e.g. 7"}
+                    />
+                    <CustomInput
+                        label={"Quantity"}
+                        type={"number"}
+                        value={quantity}
+                        onValueChange={setQuantity}
+                        placeholder={"e.g. 1"}
                     />
                 </Grid>
-
-                {rentaldata.frequency === "BOTH" && (
-                    <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
-                        <CustomInput
-                            label={"Daily Price (NGN)"}
-                            type={"number"}
-                            value={dailyPrice}
-                            onValueChange={setDailyPrice}
-                            placeholder={"0"}
-                        />
-                        <CustomInput
-                            label={"Hourly Price (NGN)"}
-                            type={"number"}
-                            value={hourlyPrice}
-                            onValueChange={setHourlyPrice}
-                            placeholder={"0"}
-                        />
-                    </Grid>
-                )}
-
-                <CustomInput
-                    label={"Quantity"}
-                    type={"number"}
-                    value={quantity}
-                    onValueChange={(val) => setQuantity(Number(val) || 1)}
-                />
 
                 <CustomSwitch
                     label={"Negotiable Price"}

@@ -7,13 +7,15 @@ import usePlacesAutocomplete, {
 } from "use-places-autocomplete";
 import useCustomTheme from '@/hooks/useTheme';
 import { IoSearchOutline } from 'react-icons/io5';
+import { extractPlaceDetails, type ParsedMapPlaceDetails } from './mapView';
 
 interface Props {
     center: any,
     panTo: any,
     setMarker: any
     setAddress: any,
-    setState: any
+    setState: any,
+    onPlaceDetails?: (details: ParsedMapPlaceDetails) => void
 }
 
 let defaultzoom = 8;
@@ -26,7 +28,8 @@ function MapSearch(props: Props) {
         panTo,
         setMarker,
         setAddress,
-        setState
+        setState,
+        onPlaceDetails
     } = props
 
 
@@ -79,6 +82,12 @@ function MapSearch(props: Props) {
                 lat: Number(lat),
                 lng: Number(lng),
             })
+            onPlaceDetails?.(
+                extractPlaceDetails(results[0], address, {
+                    lat: Number(lat),
+                    lng: Number(lng),
+                })
+            );
             SetMap({ lat: lat, lng: lng })
             SetZoom(9)
         } catch (error) {

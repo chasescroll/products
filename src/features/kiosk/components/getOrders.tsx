@@ -3,6 +3,7 @@ import React, { useEffect, useMemo } from "react";
 import { Flex, Grid, GridItem } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
 import moment from "moment";
+import { useQuery } from "@tanstack/react-query";
 import useInfiniteScroller from "@/hooks/useInfiniteScroller";
 import { LoadingAnimation } from "@/components/shared";
 import { useDetails } from "@/store/useUserDetails";
@@ -11,6 +12,8 @@ import { IOrder } from "@/types/product";
 import { capitalizeFLetter } from "@/utils/capitalLetter";
 import { formatNumber } from "@/utils/numberFormat";
 import { API_ENDPOINTS, ROUTES } from "@/constants/urls";
+import { kioskApi } from "../api/kioskApi";
+import { kioskQueryKeys } from "../api/queryKeys";
 import { KioskAnalyticsRow, KioskAnalyticsStat } from "./kioskAnalyticsRow";
 import { ManagementListCard, StatusTone } from "./managementListCard";
 
@@ -42,6 +45,12 @@ export default function GetOrders({ vendor = false }: { vendor?: boolean }) {
         filter: "id",
         name: vendor ? "my-kiosk-sales" : "my-kiosk-orders",
         paramsObj: vendor ? { vendorId: userId } : { userId },
+    });
+
+    const { data: productAnalytics } = useQuery({
+        queryKey: kioskQueryKeys.productAnalytics(),
+        queryFn: kioskApi.getProductAnalytics,
+        enabled: vendor,
     });
 
     const orders = useMemo(() => (results || []) as IOrder[], [results]);
@@ -97,26 +106,36 @@ export default function GetOrders({ vendor = false }: { vendor?: boolean }) {
         });
     }, [orders, statusFilter, sortBy]);
 
+    const analyticsPendingOrders = productAnalytics
+        ? Math.max(
+              0,
+              (productAnalytics.totalOrders || 0) -
+                  (productAnalytics.totalCompletedOrders || 0)
+          )
+        : pendingCount;
+
     const stats: KioskAnalyticsStat[] = [
         {
             label: vendor ? "Total Sales" : "Total Spent",
-            value: formatNumber(totalRevenue),
-            caption: `${orders.length} total ${orders.length === 1 ? "order" : "orders"}`,
+            value: formatNumber(productAnalytics?.totalSales ?? totalRevenue),
+            caption: productAnalytics
+                ? `${productAnalytics.totalListings ?? 0} product listings`
+                : `${orders.length} total ${orders.length === 1 ? "order" : "orders"}`,
             featured: true,
         },
         {
-            label: "Orders",
-            value: orders.length,
+            label: "Total Orders",
+            value: productAnalytics?.totalOrders ?? orders.length,
             caption: `${shippedCount} in transit`,
         },
         {
-            label: vendor ? "To Ship" : "Pending",
-            value: pendingCount,
-            caption: vendor ? "Awaiting dispatch" : "Processing orders",
+            label: vendor ? "To Fulfill" : "Pending",
+            value: analyticsPendingOrders,
+            caption: vendor ? "Awaiting completion" : "Processing orders",
         },
         {
-            label: "Delivered",
-            value: deliveredCount,
+            label: "Completed",
+            value: productAnalytics?.totalCompletedOrders ?? deliveredCount,
             caption: "Completed orders",
         },
     ];

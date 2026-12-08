@@ -32,7 +32,7 @@ export function useRentalForm(editId?: string | null) {
         resetProductStore,
     } = useProductStore((s) => s);
 
-    const [quantity, setQuantity] = useState<number>(1);
+    const [quantity, setQuantity] = useState<string>("");
     const [phone, setPhone] = useState("");
     const [email, setEmail] = useState("");
     const [isNegotiable, setIsNegotiable] = useState(false);
@@ -63,7 +63,7 @@ export function useRentalForm(editId?: string | null) {
     useEffect(() => {
         if (!editId) {
             resetProductStore();
-            setQuantity(1);
+            setQuantity("");
             setPhone("");
             setEmail("");
             setDailyPrice("");
@@ -87,12 +87,16 @@ export function useRentalForm(editId?: string | null) {
                 placeIds: loc?.placeIds || "",
                 toBeAnnounced: Boolean(loc?.toBeAnnounced),
             },
-            maximiumNumberOfDays: existingRental.maximiumNumberOfDays ?? 1,
+            maximiumNumberOfDays: existingRental.maximiumNumberOfDays ?? "",
             price: existingRental.price ?? "",
             frequency: existingRental.frequency || "DAILY",
             images: existingRental.images || [],
         });
-        setQuantity(existingRental.quantity ?? 1);
+        setQuantity(
+            existingRental.quantity !== undefined && existingRental.quantity !== null
+                ? String(existingRental.quantity)
+                : ""
+        );
         setPhone(existingRental.phone || "");
         setEmail(existingRental.email || "");
         setDailyPrice(existingRental.dailyPrice ? String(existingRental.dailyPrice) : "");

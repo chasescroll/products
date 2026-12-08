@@ -4,11 +4,8 @@ import { Box, Flex, Grid, Spinner, Text } from "@chakra-ui/react";
 import { FiMapPin, FiPlus, FiTrash2 } from "react-icons/fi";
 import useCustomTheme from "@/hooks/useTheme";
 import type { IAddress } from "@/types/product";
-import {
-    CustomButton,
-    CustomInput,
-    CustomSelect,
-} from "@/components/custom";
+import { CustomButton, CustomInput } from "@/components/custom";
+import MapLocationPicker from "./mapLocationPicker";
 import { useAddressManager } from "../hooks/useAddressManager";
 
 export interface AddressManagerProps {
@@ -36,16 +33,13 @@ export function AddressManager({
         showForm,
         setShowForm,
         stateName,
-        setStateName,
         lga,
-        setLga,
         phone,
         setPhone,
         landmark,
         setLandmark,
-        locationDetails,
-        setLocationDetails,
-        stateOptions,
+        mapLocation,
+        handleMapLocationChange,
         isSaving,
         handleSaveAddress,
         handleDeleteAddress,
@@ -84,27 +78,18 @@ export function AddressManager({
                     borderColor={borderColor}
                     bgColor={secondaryBackgroundColor}
                 >
-                    <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"3"}>
-                        <CustomSelect
-                            label={"State *"}
-                            value={stateName}
-                            onChange={setStateName}
-                            options={stateOptions}
-                            placeholder={"Select state"}
-                        />
-                        <CustomInput
-                            label={"LGA / Area"}
-                            value={lga}
-                            onValueChange={setLga}
-                            placeholder={"e.g. Eti-Osa"}
-                        />
-                    </Grid>
-                    <CustomInput
-                        label={"Street Address *"}
-                        value={locationDetails}
-                        onValueChange={setLocationDetails}
-                        placeholder={"House number, street name"}
+                    <MapLocationPicker
+                        label={"Delivery Location *"}
+                        value={mapLocation}
+                        onChange={handleMapLocationChange}
+                        placeholder={"Select delivery address on map"}
                     />
+                    {(stateName || lga) && (
+                        <Flex gap={"2"} flexWrap={"wrap"} fontSize={"12px"} color={bodyTextColor}>
+                            {lga && <Text>Area/LGA: <strong>{lga}</strong></Text>}
+                            {stateName && <Text>State: <strong>{stateName}</strong></Text>}
+                        </Flex>
+                    )}
                     <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"3"}>
                         <CustomInput
                             label={"Phone Number *"}
