@@ -43,6 +43,28 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
     const [selected, setSelected] = useState<IReceipt | null>(null);
     const [negotiatedPrice, setNegotiatedPrice] = useState<number>(0);
     const [copiedId, setCopiedId] = useState(false);
+    const [vendorDoneIds, setVendorDoneIds] = useState<string[]>(() => {
+        if (typeof window === "undefined") return [];
+        try {
+            const raw = window.localStorage.getItem(
+                "chasescroll_vendor_done_receipts"
+            );
+            return raw ? JSON.parse(raw) : [];
+        } catch {
+            return [];
+        }
+    });
+    const [clientReceivedIds, setClientReceivedIds] = useState<string[]>(() => {
+        if (typeof window === "undefined") return [];
+        try {
+            const raw = window.localStorage.getItem(
+                "chasescroll_client_received_receipts"
+            );
+            return raw ? JSON.parse(raw) : [];
+        } catch {
+            return [];
+        }
+    });
 
     const queryName = vendor ? "vendor-rental-receipts" : "my-rental-receipts";
 
@@ -147,11 +169,23 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
     const markAsReceived = useMutation({
         mutationFn: (receiptId: string) =>
             kioskApi.markReceiptAsReceived(receiptId),
-        onSuccess: () => {
+        onSuccess: (_data, receiptId) => {
             toaster.create({
                 title: "Rental marked as received",
                 type: "success",
                 closable: true,
+            });
+            setClientReceivedIds((prev) => {
+                const next = prev.includes(receiptId) ? prev : [...prev, receiptId];
+                try {
+                    window.localStorage.setItem(
+                        "chasescroll_client_received_receipts",
+                        JSON.stringify(next)
+                    );
+                } catch {
+                    // ignore storage errors
+                }
+                return next;
             });
             invalidateReceipts();
             setSelected((prev) =>
@@ -171,11 +205,23 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
 
     const markAsDone = useMutation({
         mutationFn: (id: string) => kioskApi.markRentalAsDone(id),
-        onSuccess: () => {
+        onSuccess: (_data, id) => {
             toaster.create({
                 title: "Rental marked as done",
                 type: "success",
                 closable: true,
+            });
+            setVendorDoneIds((prev) => {
+                const next = prev.includes(id) ? prev : [...prev, id];
+                try {
+                    window.localStorage.setItem(
+                        "chasescroll_vendor_done_receipts",
+                        JSON.stringify(next)
+                    );
+                } catch {
+                    // ignore storage errors
+                }
+                return next;
             });
             invalidateReceipts();
             setSelected((prev) =>
@@ -306,6 +352,9 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
     const selectedCounterparty = vendor
         ? selected?.userID || selected?.createdBy
         : selected?.vendor || selected?.rental?.creator;
+    const selectedEmail = vendor
+        ? selectedCounterparty?.email || ""
+        : selectedCounterparty?.email || selected?.rental?.email || "";
     const selectedPhone = vendor
         ? selectedCounterparty?.data?.mobilePhone?.value ||
         selected?.address?.phone ||
@@ -315,6 +364,24 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
         "";
     const selectedStartDate = formatReceiptDate(selected?.startDate);
     const selectedShippingAddress = formatShippingAddress(selected?.address);
+    const receiptStatusStr = String(selected?.status || "").toUpperCase();
+    const isReceiptDone =
+        Boolean(selected?.hasReceived) ||
+        Boolean((selected as any)?.isCompleted) ||
+        Boolean((selected as any)?.isDone) ||
+        Boolean((selected as any)?.markedAsDone) ||
+        selected?.approvalStatus === "COMPLETED" ||
+        receiptStatusStr === "COMPLETED" ||
+        receiptStatusStr === "DONE" ||
+        receiptStatusStr === "INACTIVE_USED_UP" ||
+        receiptStatusStr === "INACTIVE_END_TIME";
+    const isVendorDone =
+        isReceiptDone ||
+        Boolean(selected?.id && vendorDoneIds.includes(selected.id));
+    const isClientReceived =
+        Boolean(selected?.hasReceived) ||
+        isReceiptDone ||
+        Boolean(selected?.id && clientReceivedIds.includes(selected.id));
     const selectedStoredPercentDiff =
         rentalInitialTotal > 0 && selected
             ? Math.round(
@@ -435,6 +502,19 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                             </Text>
                         </Flex>
                     </Flex>
+                    {selectedEmail && (
+                        <Flex justifyContent={"space-between"} gap={"3"}>
+                            <Text color={bodyTextColor}>Email</Text>
+                            <Text
+                                fontWeight={"500"}
+                                color={headerTextColor}
+                                textAlign={"right"}
+                                wordBreak={"break-all"}
+                            >
+                                {selectedEmail}
+                            </Text>
+                        </Flex>
+                    )}
                     {selectedPhone && (
                         <Flex justifyContent={"space-between"} gap={"3"}>
                             <Text color={bodyTextColor}>Phone</Text>
@@ -754,41 +834,55 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                             </Grid>
                         )}
 
-                    {vendor &&
-                        selected?.hasPaid &&
-                        selected?.approvalStatus !== "COMPLETED" && (
-                            <CustomButton
-                                text={"Mark as Done"}
-                                width={"full"}
-                                backgroundColor={"#10B981"}
-                                color={"white"}
-                                borderRadius={"full"}
-                                height={"44px"}
-                                fontSize={"13px"}
-                                isLoading={markAsDone.isPending}
-                                onClick={() => markAsDone.mutate(selected.id)}
-                            />
-                        )}
+                    {vendor && selected?.hasPaid && !isVendorDone && (
+                        <CustomButton
+                            text={"Mark as Done"}
+                            width={"full"}
+                            backgroundColor={"#10B981"}
+                            color={"white"}
+                            borderRadius={"full"}
+                            height={"44px"}
+                            fontSize={"13px"}
+                            isLoading={markAsDone.isPending}
+                            onClick={() => markAsDone.mutate(selected.id)}
+                        />
+                    )}
 
-                    {!vendor &&
-                        selected?.hasPaid &&
-                        !selected?.hasReceived && (
-                            <CustomButton
-                                text={"Mark as Received"}
-                                width={"full"}
-                                backgroundColor={"#10B981"}
-                                color={"white"}
-                                borderRadius={"full"}
-                                height={"44px"}
-                                fontSize={"13px"}
-                                isLoading={markAsReceived.isPending}
-                                onClick={() =>
-                                    markAsReceived.mutate(selected.id)
-                                }
-                            />
-                        )}
+                    {vendor && selected?.hasPaid && isVendorDone && (
+                        <Flex
+                            w={"full"}
+                            h={"42px"}
+                            rounded={"full"}
+                            bgColor={"#DCFCE7"}
+                            color={"#15803D"}
+                            alignItems={"center"}
+                            justifyContent={"center"}
+                            fontSize={"13px"}
+                            fontWeight={"600"}
+                            gap={"1.5"}
+                        >
+                            <FiCheck size={15} />
+                            <Text>Marked as Done</Text>
+                        </Flex>
+                    )}
 
-                    {!vendor && selected?.hasPaid && selected?.hasReceived && (
+                    {!vendor && selected?.hasPaid && !isClientReceived && (
+                        <CustomButton
+                            text={"Mark as Received"}
+                            width={"full"}
+                            backgroundColor={"#10B981"}
+                            color={"white"}
+                            borderRadius={"full"}
+                            height={"44px"}
+                            fontSize={"13px"}
+                            isLoading={markAsReceived.isPending}
+                            onClick={() =>
+                                markAsReceived.mutate(selected.id)
+                            }
+                        />
+                    )}
+
+                    {!vendor && selected?.hasPaid && isClientReceived && (
                         <Flex
                             w={"full"}
                             h={"42px"}
