@@ -279,10 +279,7 @@ export default function RentalDetailPage() {
                                                         <Flex alignItems={"center"} gap={"2"}>
                                                             <FiCalendar size={"16px"} />
                                                             <Text>
-                                                                Request Rental •{" "}
-                                                                {formatNumber(
-                                                                    priceInfo.primaryPrice * duration
-                                                                )}
+                                                                Request Rental
                                                             </Text>
                                                         </Flex>
                                                     }
