@@ -231,11 +231,6 @@ export default function ProductTab({ children }: { children: React.ReactNode }) 
                 {/* Mobile Contextual Filter Dropdown Row */}
                 {!isKioskHub && pathname.includes("event") && (
                     <Flex w={"full"} gap={"2.5"} alignItems={"center"}>
-                        {!type && (
-                            <Box flex={"1"} minW={"0"}>
-                                <SelectEventType />
-                            </Box>
-                        )}
                         {!frame && (
                             <Box flex={"1"} minW={"0"}>
                                 <CustomSelect
@@ -284,22 +279,6 @@ export default function ProductTab({ children }: { children: React.ReactNode }) 
 
                 {isKioskHub && !isManagementView && (
                     <Flex w={"full"} gap={"2.5"} alignItems={"center"}>
-                        <Box flex={"1"} minW={"0"}>
-                            <CustomSelect
-                                value={initialFilter.category}
-                                onChange={(val) => {
-                                    setInitialFilter({ category: val });
-                                    setSelectedFilter({ ...initialFilter, category: val });
-                                }}
-                                options={categoryOptions}
-                                includeEmptyOption={"All Categories"}
-                                height={"40px"}
-                                rounded={"12px"}
-                                bgColor={mainBackgroundColor}
-                                color={headerTextColor}
-                                borderColor={borderColor}
-                            />
-                        </Box>
                         {!frame && (
                             <Box flex={"1"} minW={"0"}>
                                 <CustomSelect
@@ -366,18 +345,44 @@ export default function ProductTab({ children }: { children: React.ReactNode }) 
 
                 {/* Mobile View Switcher Pill + Create CTA Row */}
                 <Flex w={"full"} alignItems={"center"} gap={"2.5"}>
+                    {(!type && !isKioskHub && pathname.includes("event")) && (
+                        <Box flex={"1"} minW={"0"}>
+                            <SelectEventType />
+                        </Box>
+                    )}
+                    {(isKioskHub && !isManagementView) && (
+                        <Box flex={"1"} minW={"0"}>
+                            <CustomSelect
+                                value={initialFilter.category}
+                                onChange={(val) => {
+                                    setInitialFilter({ category: val });
+                                    setSelectedFilter({ ...initialFilter, category: val });
+                                }}
+                                options={categoryOptions}
+                                includeEmptyOption={"All Categories"}
+                                height={"40px"}
+                                rounded={"12px"}
+                                bgColor={mainBackgroundColor}
+                                color={headerTextColor}
+                                borderColor={borderColor}
+                            />
+                        </Box>
+                    )}
                     {(!frame && !pathname.includes("fundraising")) && (
-                        <CustomButton
-                            onClick={handlePrimaryCta}
-                            text={createCtaLabel}
-                            width={"fit-content"}
-                            px={"5"}
-                            height={"40px"}
-                            fontSize={"13px"}
-                            borderRadius={"12px"}
-                            backgroundColor={"#5D70F9"}
-                            color={"white"}
-                        />)}
+                        <Flex flex={"1"} >
+                            <CustomButton
+                                onClick={handlePrimaryCta}
+                                text={createCtaLabel}
+                                width={"full"}
+                                px={"5"}
+                                height={"40px"}
+                                fontSize={"13px"}
+                                borderRadius={"12px"}
+                                backgroundColor={"#5D70F9"}
+                                color={"white"}
+                            />
+                        </Flex>
+                    )}
                 </Flex>
             </Flex>
 

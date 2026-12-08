@@ -681,24 +681,11 @@ export function BookingDetailsModalContent({
                     />
                 )}
 
-                {canMarkDone &&
-                    (vendor && status === "AWAITING_CONFIRMATION" ? (
-                        <Flex
-                            w={"full"}
-                            h={"42px"}
-                            rounded={"full"}
-                            bgColor={"#EEF2FF"}
-                            color={"#5D70F9"}
-                            alignItems={"center"}
-                            justifyContent={"center"}
-                            fontSize={"13px"}
-                            fontWeight={"600"}
-                        >
-                            Waiting for client to mark as done
-                        </Flex>
-                    ) : booking.hasPaid ? (
+                {!vendor &&
+                    canMarkDone &&
+                    (booking.hasPaid ? (
                         <CustomButton
-                            text={vendor ? "Mark as Done" : "Mark as Done"}
+                            text={"Mark as Done"}
                             width={"full"}
                             backgroundColor={"#10B981"}
                             color={"white"}
