@@ -270,7 +270,8 @@ export default function RentalDetailPage() {
 
                                                 <CustomButton
                                                     flex={"1"}
-                                                    minW={"200px"}
+                                                    minW={"fit-content"}
+                                                    px={"3"}
                                                     height={"48px"}
                                                     borderRadius={"full"}
                                                     onClick={() => setRequestModalOpen(true)}
