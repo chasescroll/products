@@ -7,6 +7,7 @@ import type {
     IOrder,
     IProduct,
     IProductAnalytics,
+    IReceipt,
     IRental,
     IRentalAnalytics,
     IReview,
@@ -234,6 +235,14 @@ export const kioskApi = {
         return res.data;
     },
 
+    getReceiptById: async (id: string): Promise<IReceipt | undefined> => {
+        const res = await httpService.get(API_ENDPOINTS.RECEIPTS.SEARCH, {
+            params: { id },
+        });
+        const list = res.data?.content ?? res.data;
+        return Array.isArray(list) ? list[0] : list;
+    },
+
     createReceipt: async (payload: CreateReceiptPayload) => {
         const res = await httpService.post(API_ENDPOINTS.RECEIPTS.CREATE, payload);
         return res.data;
@@ -258,6 +267,14 @@ export const kioskApi = {
             API_ENDPOINTS.RECEIPTS.MARK_AS_RECEIVED(receiptId)
         );
         return res.data;
+    },
+
+    getBookingById: async (id: string): Promise<IBooking | undefined> => {
+        const res = await httpService.get(API_ENDPOINTS.BOOKINGS.SEARCH, {
+            params: { id },
+        });
+        const list = res.data?.content ?? res.data;
+        return Array.isArray(list) ? list[0] : list;
     },
 
     createBooking: async (payload: CreateBookingPayload) => {

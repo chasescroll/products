@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
-import { Flex, Grid, GridItem } from "@chakra-ui/react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Flex, Grid, GridItem, Text } from "@chakra-ui/react";
 import moment from "moment";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useInfiniteScroller from "@/hooks/useInfiniteScroller";
@@ -20,14 +21,58 @@ import { kioskQueryKeys } from "../api/queryKeys";
 import { KioskAnalyticsRow, KioskAnalyticsStat } from "./kioskAnalyticsRow";
 import { ManagementListCard, StatusTone } from "./managementListCard";
 import { BookingDetailsModalContent } from "./bookingDetailsModalContent";
+import {
+    LeaveReviewModalContent,
+    LeaveReviewTarget,
+} from "./leaveReviewModalContent";
 
 export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
     const { userId } = useDetails((state) => state);
     const { selectedFilter } = useKioskStore((state) => state);
     const queryClient = useQueryClient();
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
+    const typeIdParam = searchParams?.get("typeId") || "";
 
     const [selected, setSelected] = useState<IBooking | null>(null);
+    const [selectedId, setSelectedId] = useState<string | null>(
+        typeIdParam || null
+    );
     const [offerPrice, setOfferPrice] = useState<number>(0);
+    const [reviewTarget, setReviewTarget] = useState<LeaveReviewTarget | null>(
+        null
+    );
+    const [reviewedIds, setReviewedIds] = useState<string[]>(() => {
+        if (typeof window === "undefined") return [];
+        try {
+            const raw = window.localStorage.getItem(
+                "chasescroll_reviewed_bookings"
+            );
+            return raw ? JSON.parse(raw) : [];
+        } catch {
+            return [];
+        }
+    });
+
+    useEffect(() => {
+        if (typeIdParam) {
+            setSelectedId(typeIdParam);
+        }
+    }, [typeIdParam]);
+
+    const closeBooking = () => {
+        setSelected(null);
+        setSelectedId(null);
+        if (searchParams?.has("typeId")) {
+            const params = new URLSearchParams(searchParams.toString());
+            params.delete("typeId");
+            const qs = params.toString();
+            router.replace(qs ? `${pathname}?${qs}` : pathname, {
+                scroll: false,
+            });
+        }
+    };
 
     const queryName = vendor ? "vendor-service-bookings" : "my-service-bookings";
 
@@ -49,8 +94,26 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
         enabled: vendor,
     });
 
+    const { data: fetchedBooking, isLoading: isLoadingBooking } = useQuery({
+        queryKey: ["booking-detail", selectedId],
+        queryFn: () => kioskApi.getBookingById(selectedId!),
+        enabled: Boolean(selectedId),
+    });
+
+    useEffect(() => {
+        if (fetchedBooking && fetchedBooking.id === selectedId) {
+            setSelected(fetchedBooking);
+            setOfferPrice(Number(fetchedBooking.price || 0));
+        }
+    }, [fetchedBooking, selectedId]);
+
     const invalidate = () => {
         queryClient.invalidateQueries({ queryKey: [queryName] });
+        if (selectedId) {
+            queryClient.invalidateQueries({
+                queryKey: ["booking-detail", selectedId],
+            });
+        }
         if (vendor) {
             queryClient.invalidateQueries({
                 queryKey: kioskQueryKeys.serviceAnalytics(),
@@ -86,7 +149,7 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
         onSuccess: () => {
             toaster.create({ title: "Booking updated", type: "success", closable: true });
             invalidate();
-            setSelected(null);
+            closeBooking();
         },
         onError: (err: any) => {
             toaster.create({
@@ -110,7 +173,7 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
         onSuccess: () => {
             toaster.create({ title: "Marked as done", type: "success", closable: true });
             invalidate();
-            setSelected(null);
+            closeBooking();
         },
         onError: (err: any) => {
             toaster.create({
@@ -130,7 +193,7 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
         onSuccess: () => {
             toaster.create({ title: "Booking cancelled", type: "success", closable: true });
             invalidate();
-            setSelected(null);
+            closeBooking();
         },
         onError: (err: any) => {
             toaster.create({
@@ -146,7 +209,7 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
         onSuccess: () => {
             toaster.create({ title: "Booking deleted", type: "success", closable: true });
             invalidate();
-            setSelected(null);
+            closeBooking();
         },
         onError: (err: any) => {
             toaster.create({
@@ -175,7 +238,7 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
                 typeID: booking.id,
             },
             {
-                onSuccess: () => setSelected(null),
+                onSuccess: () => closeBooking(),
             }
         );
     };
@@ -185,16 +248,17 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
 
     const openBooking = (b: IBooking) => {
         setSelected(b);
+        setSelectedId(b.id);
         setOfferPrice(Number(b.price || 0));
     };
 
     useModal({
-        open: Boolean(selected),
+        open: Boolean(selectedId || selected),
         size: "md",
         variant: "drawer",
         title: vendor ? "Booking Request" : "Booking Details",
         closeBtn: true,
-        close: () => setSelected(null),
+        close: closeBooking,
         children: selected ? (
             <BookingDetailsModalContent
                 booking={selected}
@@ -212,6 +276,21 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
                 onMarkDone={() => markDone.mutate(selected.id)}
                 onCancel={() => cancelBooking.mutate(selected.id)}
                 onDelete={() => deleteBooking.mutate(selected.id)}
+                hasReviewed={
+                    Boolean(selected?.service?.hasReviewed) ||
+                    reviewedIds.includes(selected.id)
+                }
+                onLeaveReview={() => {
+                    const svc = selected.service || selected.business;
+                    const svcId = svc?.id || selected.id;
+                    setReviewTarget({
+                        typeId: svcId,
+                        reviewType: "SERVICE",
+                        itemName: svc?.name || "Service",
+                        itemImage: svc?.images?.[0],
+                        recordId: selected.id,
+                    });
+                }}
                 isUpdatingPrice={updatePrice.isPending}
                 isAccepting={
                     acceptOrDecline.isPending &&
@@ -225,6 +304,52 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
                 isMarkingDone={markDone.isPending}
                 isCancelling={cancelBooking.isPending}
                 isDeleting={deleteBooking.isPending}
+            />
+        ) : selectedId ? (
+            <Flex
+                w={"full"}
+                h={"full"}
+                alignItems={"center"}
+                justifyContent={"center"}
+                p={"6"}
+            >
+                <LoadingAnimation loading={isLoadingBooking}>
+                    <Text fontSize={"14px"} color={"gray.500"}>
+                        Booking not found
+                    </Text>
+                </LoadingAnimation>
+            </Flex>
+        ) : null,
+    });
+
+    useModal({
+        open: Boolean(reviewTarget),
+        size: "md",
+        title: "Leave a Review",
+        closeBtn: true,
+        close: () => setReviewTarget(null),
+        children: reviewTarget ? (
+            <LeaveReviewModalContent
+                target={reviewTarget}
+                onClose={() => setReviewTarget(null)}
+                onSubmitted={(recordId) => {
+                    if (!recordId) return;
+                    setReviewedIds((prev) => {
+                        const next = prev.includes(recordId)
+                            ? prev
+                            : [...prev, recordId];
+                        try {
+                            window.localStorage.setItem(
+                                "chasescroll_reviewed_bookings",
+                                JSON.stringify(next)
+                            );
+                        } catch {
+                            // ignore storage errors
+                        }
+                        return next;
+                    });
+                    invalidate();
+                }}
             />
         ) : null,
     });
