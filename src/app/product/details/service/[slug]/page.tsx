@@ -2,7 +2,6 @@
 import React, { useState } from "react";
 import { Badge, Box, Flex, Image, Text } from "@chakra-ui/react";
 import { useParams, useRouter } from "next/navigation";
-import { useMutation } from "@tanstack/react-query";
 import { IoIosArrowBack } from "react-icons/io";
 import { FiCalendar, FiMail, FiMapPin, FiPhone } from "react-icons/fi";
 import { Star1 } from "iconsax-react";
@@ -12,19 +11,18 @@ import { IService } from "@/types/product";
 import { useDetails } from "@/store/useUserDetails";
 import {
     ChatBtn,
-    CustomDatePicker,
     LoadingAnimation,
     ShareLink,
     UserImage,
 } from "@/components/shared";
-import { CustomButton, CustomInput } from "@/components/custom";
+import { CustomButton } from "@/components/custom";
 import ReviewsSection from "@/features/kiosk/components/reviewsSection";
+import ServiceBookingModalContent from "@/features/kiosk/components/serviceBookingModalContent";
+import { useModal } from "@/store/useRootModalStore";
 import { IMAGE_URL } from "@/lib/legacyUrls";
 import { capitalizeFLetter } from "@/utils/capitalLetter";
 import { formatNumber } from "@/utils/numberFormat";
-import { API_ENDPOINTS, ROUTES } from "@/constants/urls";
-import httpService from "@/lib/httpService";
-import { toaster } from "@/components/ui/toaster";
+import { API_ENDPOINTS } from "@/constants/urls";
 
 export default function ServiceDetailPage() {
     const params = useParams();
@@ -41,8 +39,7 @@ export default function ServiceDetailPage() {
     } = useCustomTheme();
 
     const [activeImg, setActiveImg] = useState(0);
-    const [bookingDate, setBookingDate] = useState<number | "">("");
-    const [notes, setNotes] = useState("");
+    const [bookingModalOpen, setBookingModalOpen] = useState(false);
 
     const { data, isLoading } = useFetchData<any>({
         name: `kiosk-service-detail-${slug}`,
@@ -58,32 +55,18 @@ export default function ServiceDetailPage() {
     const resolveSrc = (img?: string) =>
         !img ? "" : img.startsWith("http") ? img : `${IMAGE_URL}${img}`;
 
-    const bookService = useMutation({
-        mutationFn: () =>
-            httpService.post(API_ENDPOINTS.BOOKINGS.CREATE, {
-                serviceID: service?.id,
-                userID: userId,
-                price: Number(service?.price || 0),
-                description: notes.trim() || "Service booking",
-                date: bookingDate ? new Date(bookingDate).toISOString() : new Date().toISOString(),
-                state: service?.state || service?.location?.state,
-                location: service?.location,
-            }),
-        onSuccess: () => {
-            toaster.create({
-                title: "Booking request submitted!",
-                type: "success",
-                closable: true,
-            });
-            router.push(ROUTES.KIOSK.HUB("mybooking"));
-        },
-        onError: (err: any) => {
-            toaster.create({
-                title: err?.response?.data?.message || "Failed to book service",
-                type: "error",
-                closable: true,
-            });
-        },
+    useModal({
+        open: bookingModalOpen && Boolean(service),
+        size: "md",
+        title: "Book Service",
+        closeBtn: true,
+        close: () => setBookingModalOpen(false),
+        children: service ? (
+            <ServiceBookingModalContent
+                service={service}
+                onClose={() => setBookingModalOpen(false)}
+            />
+        ) : null,
     });
 
     return (
@@ -248,53 +231,23 @@ export default function ServiceDetailPage() {
                                         </Flex>
                                     )}
 
-                                    {/* Booking Box */}
+                                    {/* Booking Action */}
                                     {!isOwner ? (
-                                        <Flex
-                                            flexDir={"column"}
-                                            gap={"3"}
-                                            p={"4"}
-                                            rounded={"20px"}
-                                            borderWidth={"1px"}
-                                            borderColor={borderColor}
-                                            bgColor={mainBackgroundColor}
-                                        >
-                                            <Text fontSize={"14px"} fontWeight={"700"}>
-                                                Book this Service
-                                            </Text>
-                                            <CustomDatePicker
-                                                label="Preferred Date *"
-                                                name={["bookingDate"]}
-                                                value={bookingDate}
-                                                setValue={(_name, val) =>
-                                                    setBookingDate(val ? Number(val) : "")
-                                                }
-                                            />
-                                            <CustomInput
-                                                textarea
-                                                label="Notes / Requirements"
-                                                value={notes}
-                                                onValueChange={setNotes}
-                                                placeholder="Tell the vendor about your event or requirements..."
-                                                rows={3}
-                                            />
-                                            <CustomButton
-                                                height={"46px"}
-                                                borderRadius={"full"}
-                                                isLoading={bookService.isPending}
-                                                disable={!bookingDate}
-                                                onClick={() => bookService.mutate()}
-                                                text={
-                                                    <Flex alignItems={"center"} gap={"2"}>
-                                                        <FiCalendar size={"16px"} />
-                                                        <Text>
-                                                            Request Booking •{" "}
-                                                            {formatNumber(service.price || 0)}
-                                                        </Text>
-                                                    </Flex>
-                                                }
-                                            />
-                                        </Flex>
+                                        <CustomButton
+                                            height={"48px"}
+                                            borderRadius={"full"}
+                                            backgroundColor={primaryColor}
+                                            onClick={() => setBookingModalOpen(true)}
+                                            text={
+                                                <Flex alignItems={"center"} gap={"2"}>
+                                                    <FiCalendar size={"16px"} />
+                                                    <Text>
+                                                        Book Service •{" "}
+                                                        {formatNumber(service.price || 0)}
+                                                    </Text>
+                                                </Flex>
+                                            }
+                                        />
                                     ) : (
                                         <CustomButton
                                             text={"Edit Service"}

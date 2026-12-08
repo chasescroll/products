@@ -140,11 +140,34 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
         setNegotiatedPrice(Number(item.price || 0));
     };
 
+    const rentalInitialTotal = (() => {
+        if (!selected) return 0;
+        const rate = getRentalPriceDisplay(selected?.rental);
+        const isHourly = selected?.rental?.frequency?.toLowerCase() === "hourly";
+        const unitRate = isHourly
+            ? rate.hourlyPrice || rate.dailyPrice
+            : rate.dailyPrice || rate.hourlyPrice;
+        const freq = Math.max(1, Number(selected?.frequency || 1));
+        if (unitRate > 0) return unitRate * freq;
+        return Number(selected?.price || 0);
+    })();
+
     const adjustByFivePercent = (dir: 1 | -1) => {
-        const base = negotiatedPrice || Number(selected?.price || 0);
-        const delta = Math.max(100, Math.round(base * 0.05));
-        setNegotiatedPrice(Math.max(0, base + dir * delta));
+        const base = rentalInitialTotal || Number(selected?.price || 0);
+        const step = Math.max(100, Math.round(base * 0.05));
+        const current = negotiatedPrice || Number(selected?.price || 0);
+        setNegotiatedPrice(Math.max(step, current + dir * step));
     };
+
+    const rentalPercentDiff =
+        rentalInitialTotal > 0
+            ? Math.round(
+                  ((negotiatedPrice - rentalInitialTotal) / rentalInitialTotal) *
+                      100
+              )
+            : 0;
+    const isNegotiatedPriceChanged =
+        Boolean(selected) && negotiatedPrice !== Number(selected?.price || 0);
 
     const statusBadgeColor = (status?: string) => {
         if (status === "ACCEPTED" || status === "COMPLETED") return "green";
@@ -267,57 +290,156 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                 </Flex>
 
                 {/* Price Negotiation (+/- 5%) */}
-                {!selected?.hasPaid && selected?.approvalStatus !== "CANCELLED" && (
-                    <Flex
-                        flexDir={"column"}
-                        gap={"2.5"}
-                        p={"3.5"}
-                        rounded={"16px"}
-                        borderWidth={"1px"}
-                        borderColor={borderColor}
-                    >
-                        <Text fontSize={"12px"} fontWeight={"600"} color={bodyTextColor}>
-                            Negotiate Price (+/- 5%)
-                        </Text>
-                        <Flex alignItems={"center"} justifyContent={"space-between"} gap={"3"}>
+                {!selected?.hasPaid &&
+                    selected?.approvalStatus !== "CANCELLED" &&
+                    selected?.approvalStatus !== "REJECTED" &&
+                    selected?.approvalStatus !== "COMPLETED" && (
+                        <Flex
+                            flexDir={"column"}
+                            gap={"3"}
+                            p={"4"}
+                            rounded={"16px"}
+                            borderWidth={"1px"}
+                            borderColor={borderColor}
+                            bgColor={mainBackgroundColor}
+                        >
                             <Flex
-                                as={"button"}
-                                onClick={() => adjustByFivePercent(-1)}
-                                w={"36px"}
-                                h={"36px"}
-                                rounded={"full"}
-                                borderWidth={"1px"}
-                                borderColor={borderColor}
                                 alignItems={"center"}
-                                justifyContent={"center"}
-                                cursor={"pointer"}
+                                justifyContent={"space-between"}
+                                gap={"2"}
                             >
-                                <FiMinus />
+                                <Text
+                                    fontSize={"13px"}
+                                    fontWeight={"600"}
+                                    color={headerTextColor}
+                                >
+                                    You can negotiate this price by 5%
+                                </Text>
+                                {isNegotiatedPriceChanged && (
+                                    <Text
+                                        as={"button"}
+                                        fontSize={"12px"}
+                                        fontWeight={"600"}
+                                        color={primaryColor}
+                                        cursor={"pointer"}
+                                        onClick={() =>
+                                            setNegotiatedPrice(
+                                                Number(selected?.price || 0)
+                                            )
+                                        }
+                                    >
+                                        Reset
+                                    </Text>
+                                )}
                             </Flex>
-                            <Text fontSize={"18px"} fontWeight={"700"} color={headerTextColor}>
-                                {formatNumber(negotiatedPrice)}
-                            </Text>
+
+                            {rentalInitialTotal > 0 &&
+                                rentalPercentDiff !== 0 && (
+                                    <Flex
+                                        alignItems={"center"}
+                                        justifyContent={"space-between"}
+                                        fontSize={"12px"}
+                                    >
+                                        <Text color={bodyTextColor}>
+                                            Initial Price
+                                        </Text>
+                                        <Flex alignItems={"center"} gap={"1.5"}>
+                                            <Text
+                                                color={bodyTextColor}
+                                                textDecoration={"line-through"}
+                                            >
+                                                {formatNumber(
+                                                    rentalInitialTotal
+                                                )}
+                                            </Text>
+                                            <Text
+                                                fontWeight={"700"}
+                                                color={
+                                                    rentalPercentDiff < 0
+                                                        ? "#16A34A"
+                                                        : "#D97706"
+                                                }
+                                            >
+                                                {rentalPercentDiff < 0
+                                                    ? `-${Math.abs(rentalPercentDiff)}%`
+                                                    : `+${rentalPercentDiff}%`}
+                                            </Text>
+                                        </Flex>
+                                    </Flex>
+                                )}
+
                             <Flex
-                                as={"button"}
-                                onClick={() => adjustByFivePercent(1)}
-                                w={"36px"}
-                                h={"36px"}
-                                rounded={"full"}
-                                borderWidth={"1px"}
-                                borderColor={borderColor}
                                 alignItems={"center"}
-                                justifyContent={"center"}
-                                cursor={"pointer"}
+                                justifyContent={"space-between"}
+                                gap={"3"}
                             >
-                                <FiPlus />
+                                <Flex
+                                    alignItems={"center"}
+                                    rounded={"full"}
+                                    bgColor={secondaryBackgroundColor}
+                                    borderWidth={"1px"}
+                                    borderColor={borderColor}
+                                    overflow={"hidden"}
+                                >
+                                    <Flex
+                                        as={"button"}
+                                        aria-label={"Decrease price by 5%"}
+                                        onClick={() => adjustByFivePercent(-1)}
+                                        w={"48px"}
+                                        h={"38px"}
+                                        alignItems={"center"}
+                                        justifyContent={"center"}
+                                        color={headerTextColor}
+                                        cursor={"pointer"}
+                                        _hover={{ opacity: 0.75 }}
+                                    >
+                                        <FiMinus size={"15px"} />
+                                    </Flex>
+                                    <Box
+                                        w={"1px"}
+                                        h={"20px"}
+                                        bgColor={borderColor}
+                                    />
+                                    <Flex
+                                        as={"button"}
+                                        aria-label={"Increase price by 5%"}
+                                        onClick={() => adjustByFivePercent(1)}
+                                        w={"48px"}
+                                        h={"38px"}
+                                        alignItems={"center"}
+                                        justifyContent={"center"}
+                                        color={headerTextColor}
+                                        cursor={"pointer"}
+                                        _hover={{ opacity: 0.75 }}
+                                    >
+                                        <FiPlus size={"15px"} />
+                                    </Flex>
+                                </Flex>
+
+                                <Flex flexDir={"column"} alignItems={"flex-end"}>
+                                    <Text fontSize={"11px"} color={bodyTextColor}>
+                                        Total Price
+                                    </Text>
+                                    <Text
+                                        fontSize={"18px"}
+                                        fontWeight={"800"}
+                                        color={primaryColor}
+                                    >
+                                        {formatNumber(negotiatedPrice)}
+                                    </Text>
+                                </Flex>
                             </Flex>
-                        </Flex>
-                        {negotiatedPrice !== Number(selected.price) && (
+
                             <CustomButton
-                                text={"Update Offer"}
-                                height={"38px"}
+                                text={"Update Price"}
+                                width={"full"}
+                                height={"40px"}
                                 fontSize={"13px"}
                                 borderRadius={"full"}
+                                disabled={
+                                    !isNegotiatedPriceChanged ||
+                                    negotiatedPrice <= 0
+                                }
                                 isLoading={updatePrice.isPending}
                                 onClick={() =>
                                     updatePrice.mutate({
@@ -326,9 +448,8 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                     })
                                 }
                             />
-                        )}
-                    </Flex>
-                )}
+                        </Flex>
+                    )}
 
                 {/* Actions */}
                 <Box pt={"2"} mt={"auto"} w={"full"}>
