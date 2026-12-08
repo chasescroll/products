@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useTransition } from "react";
 import { Box, Flex, Grid, Text } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
 import moment from "moment";
@@ -47,6 +47,13 @@ export function RentalRequestModalContent({
     const [duration, setDuration] = useState<number>(Math.max(1, initialDuration));
     const [quantity, setQuantity] = useState<number>(1);
     const [startDate, setStartDate] = useState<number | "">("");
+    const [isNavigating, startTransition] = useTransition();
+
+    useEffect(() => {
+        if (rental?.id) {
+            router.prefetch(ROUTES.RENTAL.DETAIL_ADDRESS(rental.id));
+        }
+    }, [rental?.id, router]);
 
     const maxDays = Number(rental?.maximiumNumberOfDays || 0);
     const maxDuration =
@@ -83,17 +90,18 @@ export function RentalRequestModalContent({
             });
             return;
         }
-        onClose();
-        router.push(
-            ROUTES.RENTAL.DETAIL_ADDRESS(rental.id, {
-                frequency: duration,
-                quantity,
-                durationFrequency: billingMode,
-                startDate,
-                endDate,
-                price: total,
-            })
-        );
+        const targetUrl = ROUTES.RENTAL.DETAIL_ADDRESS(rental.id, {
+            frequency: duration,
+            quantity,
+            durationFrequency: billingMode,
+            startDate,
+            endDate,
+            price: total,
+        });
+        startTransition(() => {
+            router.push(targetUrl);
+            onClose();
+        });
     };
 
     return (
@@ -299,6 +307,7 @@ export function RentalRequestModalContent({
                 height={"46px"}
                 borderRadius={"full"}
                 backgroundColor={primaryColor}
+                isLoading={isNavigating}
                 onClick={handleContinue}
                 text={
                     <Flex alignItems={"center"} gap={"2"}>

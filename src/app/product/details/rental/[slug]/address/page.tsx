@@ -45,7 +45,7 @@ export default function RentalAddressPage() {
     const [selectedAddress, setSelectedAddress] = useState<IAddress | null>(null);
 
     const { data, isLoading } = useFetchData<any>({
-        name: `rental-address-item-${slug}`,
+        name: `kiosk-rental-detail-${slug}`,
         endpoint: API_ENDPOINTS.RENTALS.SEARCH,
         params: { id: slug },
         enable: Boolean(slug),
