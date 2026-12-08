@@ -6,7 +6,6 @@ import {
     FiCalendar,
     FiCheck,
     FiCopy,
-    FiEdit2,
     FiMessageCircle,
     FiMinus,
     FiPlus,
@@ -16,7 +15,7 @@ import { assetUrl, EXTERNAL_LINKS } from "@/constants/urls";
 import { capitalizeFLetter } from "@/utils/capitalLetter";
 import { formatNumber } from "@/utils/numberFormat";
 import { UserImage } from "@/components/shared";
-import { CustomButton, CustomInput } from "@/components/custom";
+import { CustomButton } from "@/components/custom";
 import { toaster } from "@/components/ui/toaster";
 import type { IBooking } from "@/types/product";
 
@@ -119,7 +118,6 @@ export function BookingDetailsModalContent({
         borderColor,
     } = useCustomTheme();
 
-    const [editingPrice, setEditingPrice] = useState(false);
     const [copied, setCopied] = useState(false);
     const [expandNote, setExpandNote] = useState(false);
 
@@ -147,6 +145,12 @@ export function BookingDetailsModalContent({
     const heroImg = assetUrl(svc?.images?.[0] || "");
     const initialPrice = Number(svc?.price || booking.price || 0);
     const currentPrice = Number(booking.price || 0);
+    const fivePercentStep = Math.max(100, Math.round((initialPrice || currentPrice) * 0.05));
+    const percentDiff =
+        initialPrice > 0
+            ? Math.round(((offerPrice - initialPrice) / initialPrice) * 100)
+            : 0;
+    const priceChanged = Math.round(offerPrice) !== Math.round(currentPrice);
     const canEditPrice =
         status === "PENDING" ||
         ((status === "APPROVED" || status === "ACCEPTED") && !booking.hasPaid);
@@ -165,8 +169,10 @@ export function BookingDetailsModalContent({
         }
     };
 
-    const handleStepPrice = (delta: number) => {
-        setOfferPrice(Math.max(100, Number(offerPrice || 0) + delta));
+    const handleStepFivePercent = (dir: 1 | -1) => {
+        setOfferPrice(
+            Math.max(100, Math.round(Number(offerPrice || currentPrice) + dir * fivePercentStep))
+        );
     };
 
     return (
@@ -438,7 +444,7 @@ export function BookingDetailsModalContent({
                 </Flex>
             </Flex>
 
-            {/* ORDER SUMMARY + Update Price Card */}
+            {/* ORDER SUMMARY + 5% Price Negotiation Card */}
             <Flex
                 flexDir={"column"}
                 p={"4"}
@@ -456,39 +462,30 @@ export function BookingDetailsModalContent({
                     >
                         Order Summary
                     </Text>
-                    {canEditPrice && (
-                        <Flex
-                            as={"button"}
-                            onClick={() => setEditingPrice((prev) => !prev)}
-                            alignItems={"center"}
-                            gap={"1"}
-                            color={"#5D70F9"}
+                    {percentDiff !== 0 && (
+                        <Text
                             fontSize={"11px"}
                             fontWeight={"700"}
-                            cursor={"pointer"}
+                            color={percentDiff < 0 ? "#16A34A" : "#5D70F9"}
                         >
-                            <FiEdit2 size={11} />
-                            <Text>{editingPrice ? "Close" : "Update price"}</Text>
-                        </Flex>
+                            {percentDiff > 0 ? `+${percentDiff}%` : `${percentDiff}%`}
+                        </Text>
                     )}
                 </Flex>
 
                 <Flex justifyContent={"space-between"} fontSize={"12px"}>
                     <Text color={bodyTextColor}>Service initial price</Text>
-                    <Text fontWeight={"600"} color={headerTextColor}>
+                    <Text
+                        fontWeight={"600"}
+                        color={percentDiff !== 0 ? bodyTextColor : headerTextColor}
+                        textDecor={percentDiff !== 0 ? "line-through" : "none"}
+                    >
                         {formatNumber(initialPrice)}
                     </Text>
                 </Flex>
 
-                <Flex justifyContent={"space-between"} fontSize={"12px"}>
-                    <Text color={bodyTextColor}>Additional charge</Text>
-                    <Text fontWeight={"600"} color={headerTextColor}>
-                        0%
-                    </Text>
-                </Flex>
-
-                {/* Inline Price Negotiation / Update Section */}
-                {canEditPrice && editingPrice && (
+                {/* Inline 5% Price Negotiation Section (Users & Vendors) */}
+                {canEditPrice && (
                     <Flex
                         flexDir={"column"}
                         gap={"2.5"}
@@ -499,53 +496,60 @@ export function BookingDetailsModalContent({
                         borderWidth={"1px"}
                         borderColor={borderColor}
                     >
-                        <Text fontSize={"11px"} fontWeight={"600"} color={headerTextColor}>
-                            {vendor ? "Set new service price" : "Propose new price"}
+                        <Text fontSize={"11px"} fontWeight={"600"} color={bodyTextColor}>
+                            You can negotiate this price by 5%
                         </Text>
 
-                        <Flex gap={"1.5"} flexWrap={"wrap"}>
-                            {[-1000, -500, 500, 1000].map((delta) => (
+                        <Flex alignItems={"center"} justifyContent={"space-between"} gap={"2.5"}>
+                            <Flex
+                                alignItems={"center"}
+                                rounded={"full"}
+                                borderWidth={"1px"}
+                                borderColor={borderColor}
+                                bgColor={secondaryBackgroundColor}
+                                overflow={"hidden"}
+                                h={"38px"}
+                            >
                                 <Flex
-                                    key={delta}
                                     as={"button"}
-                                    onClick={() => handleStepPrice(delta)}
+                                    aria-label={"Decrease price by 5%"}
+                                    onClick={() => handleStepFivePercent(-1)}
+                                    w={"44px"}
+                                    h={"full"}
                                     alignItems={"center"}
-                                    gap={"1"}
-                                    px={"2.5"}
-                                    py={"1"}
-                                    rounded={"full"}
-                                    borderWidth={"1px"}
-                                    borderColor={borderColor}
-                                    bgColor={secondaryBackgroundColor}
+                                    justifyContent={"center"}
                                     color={headerTextColor}
-                                    fontSize={"11px"}
-                                    fontWeight={"600"}
                                     cursor={"pointer"}
-                                    _hover={{ borderColor: "#5D70F9" }}
+                                    borderRightWidth={"1px"}
+                                    borderColor={borderColor}
+                                    _hover={{ opacity: 0.8 }}
                                 >
-                                    {delta < 0 ? <FiMinus size={10} /> : <FiPlus size={10} />}
-                                    <Text>{Math.abs(delta).toLocaleString()}</Text>
+                                    <FiMinus size={13} />
                                 </Flex>
-                            ))}
-                        </Flex>
+                                <Flex
+                                    as={"button"}
+                                    aria-label={"Increase price by 5%"}
+                                    onClick={() => handleStepFivePercent(1)}
+                                    w={"44px"}
+                                    h={"full"}
+                                    alignItems={"center"}
+                                    justifyContent={"center"}
+                                    color={headerTextColor}
+                                    cursor={"pointer"}
+                                    _hover={{ opacity: 0.8 }}
+                                >
+                                    <FiPlus size={13} />
+                                </Flex>
+                            </Flex>
 
-                        <Flex gap={"2"} alignItems={"center"}>
-                            <CustomInput
-                                type={"number"}
-                                value={offerPrice}
-                                onValueChange={(val) => setOfferPrice(Number(val) || 0)}
-                                height={"38px"}
-                                rounded={"12px"}
-                                fontSize={"13px"}
-                                placeholder={"Enter amount"}
-                            />
                             <CustomButton
-                                text={"Save"}
-                                width={"90px"}
+                                text={"Update Price"}
+                                width={"120px"}
                                 height={"38px"}
                                 fontSize={"12px"}
-                                borderRadius={"12px"}
+                                borderRadius={"full"}
                                 backgroundColor={"#5D70F9"}
+                                disable={!priceChanged}
                                 isLoading={isUpdatingPrice}
                                 onClick={() => onUpdatePrice(offerPrice)}
                             />
@@ -560,7 +564,7 @@ export function BookingDetailsModalContent({
                         Total price
                     </Text>
                     <Text fontSize={"18px"} fontWeight={"800"} color={headerTextColor}>
-                        {formatNumber(currentPrice)}
+                        {formatNumber(canEditPrice ? offerPrice : currentPrice)}
                     </Text>
                 </Flex>
             </Flex>
