@@ -17,11 +17,48 @@ export const handlers = [
     http.get(api(API_ENDPOINTS.PRODUCTS.CATEGORIES), () =>
         HttpResponse.json(mockProductCategories)
     ),
+    http.get(api(API_ENDPOINTS.PRODUCTS.ANALYTICS), () =>
+        HttpResponse.json({
+            totalSales: 420000,
+            totalOrders: 18,
+            totalCompletedOrders: 14,
+            totalListings: 6,
+        })
+    ),
     http.get(api(API_ENDPOINTS.RENTALS.CATEGORIES), () =>
         HttpResponse.json(mockRentalCategories)
     ),
+    http.get(api(API_ENDPOINTS.RENTALS.ANALYTICS), () =>
+        HttpResponse.json({
+            totalSales: 180000,
+            totalReceipts: 10,
+            totalPaidReceipts: 6,
+            totalPendingReceipts: 2,
+            totalAcceptedReceipts: 6,
+            totalCancelledReceipts: 2,
+            totalReceivedReceipts: 5,
+            totalReturnedReceipts: 4,
+            totalListings: 3,
+        })
+    ),
     http.get(api(API_ENDPOINTS.BUSINESS_SERVICE.CATEGORIES), () =>
         HttpResponse.json(mockServiceCategories)
+    ),
+    http.get(api(API_ENDPOINTS.BUSINESS_SERVICE.ANALYTICS), () =>
+        HttpResponse.json({
+            totalSales: 250000,
+            totalBookings: 12,
+            totalCompletedBookings: 7,
+            totalPendingBookings: 2,
+            totalApprovedBookings: 1,
+            totalInProgressBookings: 1,
+            totalAwaitingConfirmationBookings: 0,
+            totalCompletedWithIssueBookings: 0,
+            totalRejectedBookings: 1,
+            totalCancelledBookings: 0,
+            totalPaidBookings: 9,
+            totalListings: 4,
+        })
     ),
     http.get(api(API_ENDPOINTS.PRODUCTS.SEARCH), () =>
         HttpResponse.json({

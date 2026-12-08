@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Badge, Box, Flex, Grid, GridItem, Text } from "@chakra-ui/react";
 import moment from "moment";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useInfiniteScroller from "@/hooks/useInfiniteScroller";
 import {
     CustomButton,
@@ -20,12 +20,13 @@ import httpService from "@/lib/httpService";
 import { API_ENDPOINTS } from "@/constants/urls";
 import { toaster } from "@/components/ui/toaster";
 import { useModal } from "@/store/useRootModalStore";
-import usePaystackStore from "@/store/usePaystack";
+import usePayStack from "@/hooks/usePayStack";
+import { kioskApi } from "../api/kioskApi";
+import { kioskQueryKeys } from "../api/queryKeys";
 import { FiMinus, FiPlus } from "react-icons/fi";
 import { KioskAnalyticsRow, KioskAnalyticsStat } from "./kioskAnalyticsRow";
 import { ManagementListCard, StatusTone } from "./managementListCard";
-
-const PAYSTACK_KEY = process.env.NEXT_PUBLIC_PAYSTACK_KEY as string;
+import { getRentalPriceDisplay } from "../utils";
 
 export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
     const { userId } = useDetails((state) => state);
@@ -38,10 +39,6 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
         primaryColor,
         borderColor,
     } = useCustomTheme();
-
-    const { setPaystackConfig, setDataID, setMessage } = usePaystackStore(
-        (state) => state
-    );
 
     const [selected, setSelected] = useState<IReceipt | null>(null);
     const [negotiatedPrice, setNegotiatedPrice] = useState<number>(0);
@@ -57,6 +54,22 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
             paramsObj: vendor ? { vendorID: userId } : { userID: userId },
         });
 
+    const { data: rentalAnalytics } = useQuery({
+        queryKey: kioskQueryKeys.rentalAnalytics(),
+        queryFn: kioskApi.getRentalAnalytics,
+        enabled: vendor,
+    });
+
+    const invalidateReceipts = () => {
+        queryClient.invalidateQueries({ queryKey: [queryName] });
+        if (vendor) {
+            queryClient.invalidateQueries({
+                queryKey: kioskQueryKeys.rentalAnalytics(),
+            });
+        }
+        refetch();
+    };
+
     const updateStatus = useMutation({
         mutationFn: ({ id, status }: { id: string; status: string }) =>
             httpService.put(API_ENDPOINTS.RECEIPTS.UPDATE_STATUS(id, status)),
@@ -66,8 +79,7 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                 type: "success",
                 closable: true,
             });
-            queryClient.invalidateQueries({ queryKey: [queryName] });
-            refetch();
+            invalidateReceipts();
             setSelected(null);
         },
         onError: (err: any) => {
@@ -88,8 +100,7 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                 type: "success",
                 closable: true,
             });
-            queryClient.invalidateQueries({ queryKey: [queryName] });
-            refetch();
+            invalidateReceipts();
             setSelected((prev) =>
                 prev ? { ...prev, price: negotiatedPrice } : null
             );
@@ -103,50 +114,26 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
         },
     });
 
-    const payForRental = useMutation({
-        mutationFn: (receipt: IReceipt) =>
-            httpService.post(API_ENDPOINTS.PAYMENTS.CREATE_CUSTOM_ORDER, {
+    const { payForDonation } = usePayStack({
+        onSuccess: () => {
+            invalidateReceipts();
+        },
+    });
+
+    const handlePayRental = (receipt: IReceipt) => {
+        payForDonation.mutate(
+            {
                 seller: receipt?.vendor?.userId || receipt?.rental?.creator?.userId,
                 price: Number(receipt.price),
                 currency: "NGN",
-                orderType: "RENTAL",
+                orderType: "RECEIPT",
                 typeID: receipt.id,
-            }),
-        onSuccess: (res: any, receipt) => {
-            const payload = res?.data?.content;
-            if (!payload?.orderCode || !payload?.email) {
-                toaster.create({
-                    title: "Invalid payment response",
-                    type: "error",
-                    closable: true,
-                });
-                return;
+            },
+            {
+                onSuccess: () => setSelected(null),
             }
-            setDataID(receipt.id);
-            setMessage({
-                donation: false,
-                booking: false,
-                product: false,
-                rental: true,
-                service: false,
-                event: false,
-            });
-            setPaystackConfig({
-                email: payload.email,
-                amount: Number(payload.orderTotal || receipt.price) * 100,
-                reference: payload.orderCode,
-                publicKey: PAYSTACK_KEY,
-            });
-            setSelected(null);
-        },
-        onError: () => {
-            toaster.create({
-                title: "Could not initialize payment",
-                type: "error",
-                closable: true,
-            });
-        },
-    });
+        );
+    };
 
     const openReceipt = (item: IReceipt) => {
         setSelected(item);
@@ -243,6 +230,33 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                 ? "hr(s)"
                                 : "day(s)"}
                         </Text>
+                    </Flex>
+                    <Flex justifyContent={"space-between"}>
+                        <Text color={bodyTextColor}>Rental Rate</Text>
+                        <Flex gap={"2"} flexWrap={"wrap"} justifyContent={"flex-end"}>
+                            {(() => {
+                                const rate = getRentalPriceDisplay(selected?.rental);
+                                return (
+                                    <>
+                                        {rate.dailyPrice > 0 && (
+                                            <Text fontWeight={"700"} color={headerTextColor}>
+                                                {formatNumber(rate.dailyPrice)} / day
+                                            </Text>
+                                        )}
+                                        {rate.hourlyPrice > 0 && (
+                                            <Text fontWeight={"700"} color={headerTextColor}>
+                                                {formatNumber(rate.hourlyPrice)} / hr
+                                            </Text>
+                                        )}
+                                        {rate.dailyPrice === 0 && rate.hourlyPrice === 0 && (
+                                            <Text fontWeight={"700"} color={headerTextColor}>
+                                                {formatNumber(selected?.price || 0)}
+                                            </Text>
+                                        )}
+                                    </>
+                                );
+                            })()}
+                        </Flex>
                     </Flex>
                     <Flex justifyContent={"space-between"}>
                         <Text color={bodyTextColor}>Agreed Price</Text>
@@ -369,8 +383,8 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                 borderRadius={"full"}
                                 height={"44px"}
                                 fontSize={"14px"}
-                                isLoading={payForRental.isPending}
-                                onClick={() => payForRental.mutate(selected)}
+                                isLoading={payForDonation.isPending}
+                                onClick={() => handlePayRental(selected)}
                             />
                         )}
 
@@ -470,25 +484,29 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
 
     const stats: KioskAnalyticsStat[] = [
         {
-            label: vendor ? "Total Revenue" : "Total Rental Value",
-            value: formatNumber(totalValue),
-            caption: `${receipts.length} total ${vendor ? "requests" : "receipts"}`,
+            label: vendor ? "Total Sales" : "Total Rental Value",
+            value: formatNumber(rentalAnalytics?.totalSales ?? totalValue),
+            caption: rentalAnalytics
+                ? `${rentalAnalytics.totalPaidReceipts ?? 0} paid · ${rentalAnalytics.totalListings ?? 0} listings`
+                : `${receipts.length} total ${vendor ? "requests" : "receipts"}`,
             featured: true,
         },
         {
-            label: vendor ? "Requests" : "Receipts",
-            value: receipts.length,
-            caption: "All rental records",
+            label: vendor ? "Total Requests" : "Receipts",
+            value: rentalAnalytics?.totalReceipts ?? receipts.length,
+            caption: rentalAnalytics
+                ? `${rentalAnalytics.totalReceivedReceipts ?? 0} received · ${rentalAnalytics.totalReturnedReceipts ?? 0} returned`
+                : "All rental records",
         },
         {
             label: "Pending",
-            value: pendingCount,
+            value: rentalAnalytics?.totalPendingReceipts ?? pendingCount,
             caption: "Awaiting approval",
         },
         {
             label: "Accepted",
-            value: acceptedCount,
-            caption: `${cancelledCount} cancelled`,
+            value: rentalAnalytics?.totalAcceptedReceipts ?? acceptedCount,
+            caption: `${rentalAnalytics?.totalCancelledReceipts ?? cancelledCount} cancelled`,
         },
     ];
 
@@ -538,6 +556,17 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                             item?.rental?.location?.state ||
                             item?.rental?.location?.locationDetails ||
                             "Nigeria";
+                        const rateInfo = getRentalPriceDisplay(item?.rental);
+                        const rateSummary = [
+                            rateInfo.dailyPrice > 0
+                                ? `${formatNumber(rateInfo.dailyPrice)}/day`
+                                : "",
+                            rateInfo.hourlyPrice > 0
+                                ? `${formatNumber(rateInfo.hourlyPrice)}/hr`
+                                : "",
+                        ]
+                            .filter(Boolean)
+                            .join(" · ");
 
                         return (
                             <GridItem
@@ -560,7 +589,7 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                     title={capitalizeFLetter(
                                         item?.rental?.name || "Rental"
                                     )}
-                                    metaText={`${item?.frequency || 1} ${item?.rental?.frequency?.toLowerCase() === "hourly" ? "hrs" : "days"} · ${loc}`}
+                                    metaText={`${item?.frequency || 1} ${item?.rental?.frequency?.toLowerCase() === "hourly" ? "hrs" : "days"}${rateSummary ? ` · ${rateSummary}` : ""} · ${loc}`}
                                     user={counterparty}
                                     userName={fullName}
                                     userRoleLabel={vendor ? "Client" : "Vendor"}
@@ -568,7 +597,7 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                     userPhone={counterparty?.data?.mobilePhone?.value}
                                     statusLabel={statusLabel}
                                     statusTone={statusTone}
-                                    price={Number(item?.price || 0)}
+                                    price={Number(item?.price || rateInfo.primaryPrice || 0)}
                                     ctaLabel={vendor ? "Manage" : "View receipt"}
                                     onClick={() => openReceipt(item)}
                                 />

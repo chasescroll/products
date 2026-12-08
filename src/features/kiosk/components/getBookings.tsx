@@ -1,49 +1,30 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
-import { Badge, Box, Flex, Grid, GridItem, Text } from "@chakra-ui/react";
+import { Flex, Grid, GridItem } from "@chakra-ui/react";
 import moment from "moment";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useInfiniteScroller from "@/hooks/useInfiniteScroller";
-import {
-    CustomButton,
-    LoadingAnimation,
-    ProductImageScroller,
-    UserImage,
-} from "@/components/shared";
+import { LoadingAnimation } from "@/components/shared";
 import { useDetails } from "@/store/useUserDetails";
 import useKioskStore from "@/store/useKioskStore";
 import { IBooking } from "@/types/product";
-import useCustomTheme from "@/hooks/useTheme";
 import { capitalizeFLetter } from "@/utils/capitalLetter";
 import { formatNumber } from "@/utils/numberFormat";
 import httpService from "@/lib/httpService";
 import { API_ENDPOINTS } from "@/constants/urls";
 import { toaster } from "@/components/ui/toaster";
 import { useModal } from "@/store/useRootModalStore";
-import usePaystackStore from "@/store/usePaystack";
+import usePayStack from "@/hooks/usePayStack";
+import { kioskApi } from "../api/kioskApi";
+import { kioskQueryKeys } from "../api/queryKeys";
 import { KioskAnalyticsRow, KioskAnalyticsStat } from "./kioskAnalyticsRow";
 import { ManagementListCard, StatusTone } from "./managementListCard";
 import { BookingDetailsModalContent } from "./bookingDetailsModalContent";
-
-const PAYSTACK_KEY = process.env.NEXT_PUBLIC_PAYSTACK_KEY as string;
-const PRICE_STEPS = [500, 1000, 10000];
 
 export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
     const { userId } = useDetails((state) => state);
     const { selectedFilter } = useKioskStore((state) => state);
     const queryClient = useQueryClient();
-    const {
-        mainBackgroundColor,
-        secondaryBackgroundColor,
-        headerTextColor,
-        bodyTextColor,
-        primaryColor,
-        borderColor,
-    } = useCustomTheme();
-
-    const { setPaystackConfig, setDataID, setMessage } = usePaystackStore(
-        (state) => state
-    );
 
     const [selected, setSelected] = useState<IBooking | null>(null);
     const [offerPrice, setOfferPrice] = useState<number>(0);
@@ -58,14 +39,23 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
             name: queryName,
             paramsObj: {
                 ...(vendor ? { vendorID: userId } : { userID: userId }),
-                name: selectedFilter.name || undefined,
-                category: selectedFilter.category || undefined,
-                state: selectedFilter.state || undefined,
+                description: selectedFilter.name || undefined,
             },
         });
 
+    const { data: serviceAnalytics } = useQuery({
+        queryKey: kioskQueryKeys.serviceAnalytics(),
+        queryFn: kioskApi.getServiceAnalytics,
+        enabled: vendor,
+    });
+
     const invalidate = () => {
         queryClient.invalidateQueries({ queryKey: [queryName] });
+        if (vendor) {
+            queryClient.invalidateQueries({
+                queryKey: kioskQueryKeys.serviceAnalytics(),
+            });
+        }
         refetch();
     };
 
@@ -167,51 +157,31 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
         },
     });
 
-    const payForBooking = useMutation({
-        mutationFn: (booking: IBooking) =>
-            httpService.post(API_ENDPOINTS.PAYMENTS.CREATE_CUSTOM_ORDER, {
-                seller: booking?.vendor?.userId || booking?.service?.vendor?.userId,
-                price: Number(booking.price),
-                currency: "NGN",
-                orderType: "SERVICE",
-                typeID: booking.id,
-            }),
-        onSuccess: (res: any, booking) => {
-            const payload = res?.data?.content;
-            if (!payload?.orderCode || !payload?.email) {
-                toaster.create({ title: "Invalid payment response", type: "error", closable: true });
-                return;
-            }
-            setDataID(booking.id);
-            setMessage({
-                donation: false,
-                booking: true,
-                product: false,
-                rental: false,
-                service: true,
-                event: false,
-            });
-            setPaystackConfig({
-                email: payload.email,
-                amount: Number(payload.orderTotal || booking.price) * 100,
-                reference: payload.orderCode,
-                publicKey: PAYSTACK_KEY,
-            });
-            setSelected(null);
-        },
-        onError: () => {
-            toaster.create({ title: "Could not start payment", type: "error", closable: true });
-        },
+    const { payForDonation } = usePayStack({
+        onSuccess: () => invalidate(),
     });
 
-    const getStatus = (b: IBooking) => b?.bookingStatus || b?.status || "PENDING";
-
-    const getBadgePalette = (status: string) => {
-        if (status === "COMPLETED" || status === "APPROVED") return "green";
-        if (status === "REJECTED" || status === "CANCELLED") return "red";
-        if (status === "IN_PROGRESS" || status === "AWAITING_CONFIRMATION") return "blue";
-        return "orange";
+    const handlePayBooking = (booking: IBooking) => {
+        payForDonation.mutate(
+            {
+                seller:
+                    booking?.businessOwner?.userId ||
+                    booking?.service?.vendorID ||
+                    booking?.vendor?.userId ||
+                    booking?.service?.vendor?.userId,
+                price: Number(booking.price),
+                currency: "NGN",
+                orderType: "BOOKING",
+                typeID: booking.id,
+            },
+            {
+                onSuccess: () => setSelected(null),
+            }
+        );
     };
+
+    const getStatus = (b: IBooking) =>
+        b?.bookingStatus || (b?.isCompleted ? "COMPLETED" : b?.status) || "PENDING";
 
     const openBooking = (b: IBooking) => {
         setSelected(b);
@@ -222,7 +192,7 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
         open: Boolean(selected),
         size: "md",
         variant: "drawer",
-        title: "",
+        title: vendor ? "Booking Request" : "Booking Details",
         closeBtn: true,
         close: () => setSelected(null),
         children: selected ? (
@@ -238,13 +208,13 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
                 onAcceptOrDecline={(accepted) =>
                     acceptOrDecline.mutate({ bookingID: selected.id, accepted })
                 }
-                onPay={() => payForBooking.mutate(selected)}
+                onPay={() => handlePayBooking(selected)}
                 onMarkDone={() => markDone.mutate(selected.id)}
                 onCancel={() => cancelBooking.mutate(selected.id)}
                 onDelete={() => deleteBooking.mutate(selected.id)}
                 isUpdatingPrice={updatePrice.isPending}
                 isResponding={acceptOrDecline.isPending}
-                isPaying={payForBooking.isPending}
+                isPaying={payForDonation.isPending}
                 isMarkingDone={markDone.isPending}
                 isCancelling={cancelBooking.isPending}
                 isDeleting={deleteBooking.isPending}
@@ -256,8 +226,14 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
     const bookings = useMemo(() => (results || []) as IBooking[], [results]);
 
     const normalizeBookingKey = (st: string) => {
-        if (st === "COMPLETED" || st === "APPROVED") return "COMPLETED";
-        if (st === "IN_PROGRESS" || st === "AWAITING_CONFIRMATION") return "IN_PROGRESS";
+        if (st === "COMPLETED" || st === "COMPLETED_WITH_ISSUE") return "COMPLETED";
+        if (
+            st === "APPROVED" ||
+            st === "IN_PROGRESS" ||
+            st === "AWAITING_CONFIRMATION"
+        ) {
+            return "IN_PROGRESS";
+        }
         if (st === "CANCELLED" || st === "REJECTED") return "CANCELLED";
         return "PENDING";
     };
@@ -316,27 +292,44 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
         });
     }, [bookings, statusFilter, sortBy]);
 
+    const analyticsInProgress = serviceAnalytics
+        ? (serviceAnalytics.totalApprovedBookings || 0) +
+          (serviceAnalytics.totalInProgressBookings || 0) +
+          (serviceAnalytics.totalAwaitingConfirmationBookings || 0)
+        : activeCount;
+
+    const analyticsCompleted = serviceAnalytics
+        ? (serviceAnalytics.totalCompletedBookings || 0) +
+          (serviceAnalytics.totalCompletedWithIssueBookings || 0)
+        : completedCount;
+
     const stats: KioskAnalyticsStat[] = [
         {
-            label: vendor ? "Total Revenue" : "Total Bookings Value",
-            value: formatNumber(totalValue),
-            caption: `${bookings.length} total ${vendor ? "requests" : "bookings"}`,
+            label: vendor ? "Total Sales" : "Total Bookings Value",
+            value: formatNumber(serviceAnalytics?.totalSales ?? totalValue),
+            caption: serviceAnalytics
+                ? `${serviceAnalytics.totalPaidBookings ?? 0} paid · ${serviceAnalytics.totalListings ?? 0} listings`
+                : `${bookings.length} total ${vendor ? "requests" : "bookings"}`,
             featured: true,
         },
         {
-            label: vendor ? "Requests" : "Bookings",
-            value: bookings.length,
-            caption: `${activeCount} in progress`,
+            label: vendor ? "Total Bookings" : "Bookings",
+            value: serviceAnalytics?.totalBookings ?? bookings.length,
+            caption: `${analyticsInProgress} active / in progress`,
         },
         {
             label: "Pending",
-            value: pendingCount,
-            caption: "Awaiting response",
+            value: serviceAnalytics?.totalPendingBookings ?? pendingCount,
+            caption: serviceAnalytics
+                ? `${serviceAnalytics.totalApprovedBookings ?? 0} approved`
+                : "Awaiting response",
         },
         {
             label: "Completed",
-            value: completedCount,
-            caption: "Finished services",
+            value: analyticsCompleted,
+            caption: serviceAnalytics
+                ? `${serviceAnalytics.totalCancelledBookings ?? 0} cancelled · ${serviceAnalytics.totalRejectedBookings ?? 0} rejected`
+                : "Finished services",
         },
     ];
 
@@ -368,12 +361,14 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
                                 ? "green"
                                 : st === "IN_PROGRESS" || st === "AWAITING_CONFIRMATION"
                                   ? "blue"
-                                  : st === "CANCELLED" || st === "REJECTED"
+                                  : st === "CANCELLED" ||
+                                      st === "REJECTED" ||
+                                      st === "COMPLETED_WITH_ISSUE"
                                     ? "red"
                                     : "amber";
                         const counterparty = vendor
                             ? booking.user
-                            : booking.vendor || svc?.vendor;
+                            : booking.businessOwner || booking.vendor || svc?.vendor;
                         const fullName =
                             [counterparty?.firstName, counterparty?.lastName]
                                 .filter(Boolean)
@@ -386,9 +381,10 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
                         const contactPhone = vendor
                             ? counterparty?.data?.mobilePhone?.value
                             : counterparty?.data?.mobilePhone?.value || svc?.phone;
+                        const paymentTag = booking.hasPaid ? "Paid" : "Unpaid";
                         const metaText = booking.description
-                            ? `${vendor ? "Customer note" : "Your note"}: ${booking.description}`
-                            : svc?.state || svc?.location?.state || "No note provided";
+                            ? `${paymentTag} · ${vendor ? "Customer note" : "Your note"}: ${booking.description}`
+                            : `${paymentTag} · ${svc?.state || svc?.location?.state || (svc?.isOnline ? "Online" : "No note provided")}`;
 
                         return (
                             <GridItem

@@ -11,7 +11,7 @@ import { textLimit } from '@/utils/textlimit';
 import useCustomTheme from '@/hooks/useTheme';
 import { LoadingAnimation, UserImage, CustomButton, StarRating } from '@/components/shared';
 import useApplication from '@/features/eventDetails/hooks/useApplication';
-import { DASHBOARDPAGE_URL } from '@/lib/legacyUrls';
+import { buildDashboardUrl } from '@/constants/urls';
 
 interface IApplication {
     id: string,
@@ -46,14 +46,14 @@ export default function EventApplication({ results, loading, type }: { type?: "S
             markAsViewed?.mutate(data?.id)
         }
         if (type === "SERVICE") {
-            window.location.href = `${DASHBOARDPAGE_URL}/dashboard/kisok/service/${item}`;
+            window.location.href = buildDashboardUrl(`/dashboard/kisok/service/${item}`);
         } else {
-            window.location.href = `${DASHBOARDPAGE_URL}/dashboard/kisok/details-rental/${item}`;
+            window.location.href = buildDashboardUrl(`/dashboard/kisok/details-rental/${item}`);
         }
     }
 
     const openProfile = (item: string) => { 
-        window.location.href = `${DASHBOARDPAGE_URL}${item}`;
+        window.location.href = buildDashboardUrl(item);
     }
 
     return (

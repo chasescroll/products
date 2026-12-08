@@ -11,6 +11,11 @@ export interface MapLocationValue {
     locationDetails?: string;
     address?: string;
     state?: string;
+    lga?: string;
+    city?: string;
+    street?: string;
+    country?: string;
+    zipcode?: string;
     placeIds?: string;
     toBeAnnounced?: boolean;
 }
@@ -90,6 +95,7 @@ export function MapLocationPicker({
                     setAddress={handleSelectAddress}
                     marker={marker}
                     setMarker={handleSelectMarker}
+                    onPlaceDetails={(details) => mergeLocation(details)}
                     onDone={() => setOpen(false)}
                     zoom={15}
                     latlng={value?.latlng || ""}

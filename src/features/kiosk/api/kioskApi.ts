@@ -6,9 +6,12 @@ import type {
     IBooking,
     IOrder,
     IProduct,
+    IProductAnalytics,
     IRental,
+    IRentalAnalytics,
     IReview,
     IService,
+    IServiceAnalytics,
 } from "@/types/product";
 
 export interface CreateOrderPayload {
@@ -27,11 +30,12 @@ export interface CreateOrderPayload {
 export interface CreateReceiptPayload {
     userID: string;
     rentalID: string;
-    startDate?: string;
-    endDate?: string;
+    startDate?: number | string;
+    endDate?: number | string;
     frequency: number;
     quantity?: number;
-    durationFrequency?: string;
+    durationFrequency?: "HOURLY" | "DAILY" | "BOTH" | string;
+    approvalStatus?: "PENDING" | "ACCEPTED" | "CANCELLED";
     addressedId: string;
     price: number;
 }
@@ -61,14 +65,33 @@ export interface CreateAddressPayload {
     phone: string;
     landmark: string;
     isDefault: boolean;
-    location: { locationDetails: string };
+    location: {
+        link?: string;
+        address?: string;
+        country?: string;
+        street?: string;
+        city?: string;
+        zipcode?: string;
+        state?: string;
+        locationDetails: string;
+        latlng?: string;
+        placeIds?: string;
+        toBeAnnounced?: boolean;
+    };
 }
 
 export interface CustomOrderPaymentPayload {
     seller: string;
     price: number;
     currency: string;
-    orderType: "PRODUCT" | "ORDERS" | "RENTAL" | "BOOKING" | "SERVICE";
+    orderType:
+        | "EVENT_TICKET"
+        | "EVENT_DONATION"
+        | "PR_EVENT_TICKET"
+        | "BOOKING"
+        | "RECEIPT"
+        | "DONATION"
+        | "ORDERS";
     typeID: string;
 }
 
@@ -78,14 +101,31 @@ export const kioskApi = {
         return res.data;
     },
 
+    getProductAnalytics: async (): Promise<IProductAnalytics> => {
+        const res = await httpService.get(API_ENDPOINTS.PRODUCTS.ANALYTICS);
+        return res.data;
+    },
+
     getRentalCategories: async (): Promise<unknown> => {
         const res = await httpService.get(API_ENDPOINTS.RENTALS.CATEGORIES);
+        return res.data;
+    },
+
+    getRentalAnalytics: async (): Promise<IRentalAnalytics> => {
+        const res = await httpService.get(API_ENDPOINTS.RENTALS.ANALYTICS);
         return res.data;
     },
 
     getServiceCategories: async (): Promise<unknown> => {
         const res = await httpService.get(
             API_ENDPOINTS.BUSINESS_SERVICE.CATEGORIES
+        );
+        return res.data;
+    },
+
+    getServiceAnalytics: async (): Promise<IServiceAnalytics> => {
+        const res = await httpService.get(
+            API_ENDPOINTS.BUSINESS_SERVICE.ANALYTICS
         );
         return res.data;
     },

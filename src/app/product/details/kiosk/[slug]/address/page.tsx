@@ -12,12 +12,10 @@ import AddressManager from "@/features/kiosk/components/addressManager";
 import { API_ENDPOINTS, ROUTES } from "@/constants/urls";
 import httpService from "@/lib/httpService";
 import { toaster } from "@/components/ui/toaster";
-import usePaystackStore from "@/store/usePaystack";
+import usePayStack from "@/hooks/usePayStack";
 import { useDetails } from "@/store/useUserDetails";
 import { formatNumber } from "@/utils/numberFormat";
 import { capitalizeFLetter } from "@/utils/capitalLetter";
-
-const PAYSTACK_KEY = process.env.NEXT_PUBLIC_PAYSTACK_KEY as string;
 
 export default function KioskProductCheckoutPage() {
     const params = useParams();
@@ -39,9 +37,16 @@ export default function KioskProductCheckoutPage() {
     } = useCustomTheme();
 
     const { userId } = useDetails((state) => state);
-    const { setPaystackConfig, setDataID, setMessage } = usePaystackStore(
-        (state) => state
-    );
+    const [createdOrderId, setCreatedOrderId] = useState<string>("");
+    const { payForDonation } = usePayStack({
+        onSuccess: () => {
+            if (createdOrderId) {
+                router.push(ROUTES.KIOSK.ORDER_DETAIL(createdOrderId));
+            } else {
+                router.push(ROUTES.KIOSK.HUB("myorder"));
+            }
+        },
+    });
 
     const [selectedAddress, setSelectedAddress] = useState<IAddress | null>(null);
 
@@ -76,41 +81,16 @@ export default function KioskProductCheckoutPage() {
             });
             const createdOrder = orderRes?.data?.content || orderRes?.data;
             const orderId = createdOrder?.id || product.id;
-
-            const payRes = await httpService.post(API_ENDPOINTS.PAYMENTS.CREATE_CUSTOM_ORDER, {
+            return { orderId };
+        },
+        onSuccess: ({ orderId }) => {
+            setCreatedOrderId(orderId);
+            payForDonation.mutate({
                 seller: product?.creator?.userId,
                 price: total,
                 currency: "NGN",
-                orderType: "PRODUCT",
+                orderType: "ORDERS",
                 typeID: orderId,
-            });
-
-            return { orderId, payPayload: payRes?.data?.content };
-        },
-        onSuccess: ({ orderId, payPayload }) => {
-            if (!payPayload?.orderCode || !payPayload?.email) {
-                toaster.create({
-                    title: "Order created!",
-                    type: "success",
-                    closable: true,
-                });
-                router.push(ROUTES.KIOSK.ORDER_DETAIL(orderId));
-                return;
-            }
-            setDataID(orderId);
-            setMessage({
-                donation: false,
-                booking: false,
-                product: true,
-                rental: false,
-                service: false,
-                event: false,
-            });
-            setPaystackConfig({
-                email: payPayload.email,
-                amount: Number(payPayload.orderTotal || total) * 100,
-                reference: payPayload.orderCode,
-                publicKey: PAYSTACK_KEY,
             });
         },
         onError: (err: any) => {
@@ -215,7 +195,10 @@ export default function KioskProductCheckoutPage() {
                                     text={`Pay ${formatNumber(total)}`}
                                     height={"48px"}
                                     borderRadius={"full"}
-                                    isLoading={checkoutMutation.isPending}
+                                    isLoading={
+                                        checkoutMutation.isPending ||
+                                        payForDonation.isPending
+                                    }
                                     disable={!selectedAddress}
                                     onClick={() => checkoutMutation.mutate()}
                                 />

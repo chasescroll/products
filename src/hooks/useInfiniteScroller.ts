@@ -39,10 +39,12 @@ function useInfiniteScroller(props: Props) {
   // stable base key
   const baseKey = useMemo(() => [name], [name]);
 
-  // cleaned params
+  // cleaned params (stabilized by value so inline paramsObj literals do not churn)
+  const cleanedParamsRaw = cleanup({ ...paramsObj, search });
+  const paramsSignature = JSON.stringify(cleanedParamsRaw);
   const cleanedParams = useMemo(
-    () => cleanup({ ...paramsObj, search }),
-    [paramsObj, search]
+    () => JSON.parse(paramsSignature),
+    [paramsSignature]
   );
 
   const queryKey = useMemo(
@@ -56,11 +58,17 @@ function useInfiniteScroller(props: Props) {
     params: { size, ...cleanedParams },
   });
 
+  // Reset pagination when filters/search change
+  useEffect(() => {
+    setSize(limit);
+    setInView(false);
+  }, [paramsSignature, limit]);
+
   // Intersection observer
   const ref = useCallback(
     (node: HTMLElement | null) => {
-      if (isLoading) return;
       if (intObserver.current) intObserver.current.disconnect();
+      if (isLoading || isFetching || !hasNextPage) return;
 
       intObserver.current = new IntersectionObserver(([entry]) => {
         if (entry.isIntersecting && hasNextPage) {
@@ -72,16 +80,16 @@ function useInfiniteScroller(props: Props) {
 
       if (node) intObserver.current.observe(node);
     },
-    [isLoading, hasNextPage]
+    [isLoading, isFetching, hasNextPage]
   );
 
   // Increase size when sentinel enters view
   useEffect(() => {
-    if (inView && hasNextPage) {
+    if (inView && hasNextPage && !isFetching && !isLoading) {
+      setInView(false);
       setSize((prev) => prev + limit);
-      refetch();
     }
-  }, [inView, hasNextPage, limit]);
+  }, [inView, hasNextPage, isFetching, isLoading, limit]);
 
   // Merge and dedupe results
   useEffect(() => {
@@ -89,19 +97,24 @@ function useInfiniteScroller(props: Props) {
     const dataContent = array ? data : data?.content || [];
 
     if (dataContent?.length > 0) {
-      const mergedData = size !== limit ? [...results, ...dataContent] : dataContent;
-      const uniqueData = lodash.uniqBy(mergedData, filter);
-      setResults(uniqueData);
+      setResults((prev) => {
+        const mergedData = size !== limit ? [...prev, ...dataContent] : dataContent;
+        return lodash.uniqBy(mergedData, filter);
+      });
 
-      const noMoreData = array ? data?.length < size : data?.last !== true;
-      setHasNextPage(noMoreData);
-
-      if (size === limit) window.scrollTo(0, 0);
+      const hasMore = array
+        ? dataContent.length >= size
+        : typeof data?.last === "boolean"
+          ? !data.last
+          : dataContent.length >= size;
+      setHasNextPage(hasMore);
     } else if (size === limit) {
       setResults([]);
       setHasNextPage(false);
+    } else {
+      setHasNextPage(false);
     }
-  }, [data, size, filter, array, isFetching]);
+  }, [data, size, limit, filter, array]);
 
   // Manage loading vs refetching
   useEffect(() => {

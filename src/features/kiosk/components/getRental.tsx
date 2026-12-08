@@ -8,6 +8,7 @@ import useKioskStore from "@/store/useKioskStore";
 import { useDetails } from "@/store/useUserDetails";
 import { IRental } from "@/types/product";
 import MarketplaceCard from "./marketplaceCard";
+import { getRentalPriceDisplay } from "../utils";
 import { API_ENDPOINTS, EXTERNAL_LINKS, ROUTES } from "@/constants/urls";
 
 export default function GetRental({ myrental = false }: { myrental?: boolean }) {
@@ -62,6 +63,7 @@ export default function GetRental({ myrental = false }: { myrental?: boolean }) 
                 >
                     {filteredResults?.map((item: IRental, i: number) => {
                         const isLast = filteredResults.length === i + 1;
+                        const priceInfo = getRentalPriceDisplay(item);
                         return (
                             <GridItem
                                 key={item.id || i}
@@ -79,12 +81,10 @@ export default function GetRental({ myrental = false }: { myrental?: boolean }) 
                                         "Nigeria"
                                     }
                                     images={item.images}
-                                    price={item.price}
-                                    priceSuffix={
-                                        item.frequency?.toLowerCase() === "hourly"
-                                            ? "hr"
-                                            : "day"
-                                    }
+                                    price={priceInfo.primaryPrice}
+                                    priceSuffix={priceInfo.primarySuffix}
+                                    secondaryPrice={priceInfo.secondaryPrice}
+                                    secondaryPriceSuffix={priceInfo.secondarySuffix}
                                     rating={item.rating}
                                     ctaLabel={
                                         myrental

@@ -21,6 +21,8 @@ interface MarketplaceCardProps {
     price?: number | string;
     originalPrice?: number | string;
     priceSuffix?: string;
+    secondaryPrice?: number | string;
+    secondaryPriceSuffix?: string;
     rating?: number;
     reviewCount?: number;
     ctaLabel: string;
@@ -44,6 +46,8 @@ export default function MarketplaceCard({
     price,
     originalPrice,
     priceSuffix,
+    secondaryPrice,
+    secondaryPriceSuffix,
     rating = 0,
     reviewCount,
     ctaLabel,
@@ -337,35 +341,58 @@ export default function MarketplaceCard({
                             )}
                         </Flex>
 
-                        <Flex alignItems={"baseline"} gap={"1.5"}>
-                            {originalPrice && Number(originalPrice) > Number(price) && (
+                        <Flex flexDir={"column"} alignItems={"flex-end"} gap={"0.5"}>
+                            <Flex alignItems={"baseline"} gap={"1.5"}>
+                                {originalPrice && Number(originalPrice) > Number(price) && (
+                                    <Text
+                                        fontSize={"11px"}
+                                        color={bodyTextColor}
+                                        textDecor={"line-through"}
+                                    >
+                                        {formatNumber(Number(originalPrice))}
+                                    </Text>
+                                )}
                                 <Text
-                                    fontSize={"11px"}
-                                    color={bodyTextColor}
-                                    textDecor={"line-through"}
+                                    fontSize={["15px", "16px", "17px"]}
+                                    fontWeight={"800"}
+                                    color={primaryColor}
                                 >
-                                    {formatNumber(Number(originalPrice))}
+                                    {formattedPrice}
+                                    {priceSuffix && (
+                                        <span
+                                            style={{
+                                                fontSize: "11px",
+                                                fontWeight: 500,
+                                                color: bodyTextColor,
+                                            }}
+                                        >
+                                            {" "}
+                                            / {priceSuffix}
+                                        </span>
+                                    )}
+                                </Text>
+                            </Flex>
+                            {Number(secondaryPrice) > 0 && (
+                                <Text
+                                    fontSize={"12px"}
+                                    fontWeight={"700"}
+                                    color={headerTextColor}
+                                >
+                                    {formatNumber(Number(secondaryPrice))}
+                                    {secondaryPriceSuffix && (
+                                        <span
+                                            style={{
+                                                fontSize: "10px",
+                                                fontWeight: 500,
+                                                color: bodyTextColor,
+                                            }}
+                                        >
+                                            {" "}
+                                            / {secondaryPriceSuffix}
+                                        </span>
+                                    )}
                                 </Text>
                             )}
-                            <Text
-                                fontSize={["15px", "16px", "17px"]}
-                                fontWeight={"800"}
-                                color={primaryColor}
-                            >
-                                {formattedPrice}
-                                {priceSuffix && (
-                                    <span
-                                        style={{
-                                            fontSize: "11px",
-                                            fontWeight: 500,
-                                            color: bodyTextColor,
-                                        }}
-                                    >
-                                        {" "}
-                                        / {priceSuffix}
-                                    </span>
-                                )}
-                            </Text>
                         </Flex>
                     </Flex>
 

@@ -1,6 +1,7 @@
 "use client";
 import { Box, CloseButton, Dialog, Flex, Portal, Text } from "@chakra-ui/react";
 import React, { useState } from "react";
+import useCustomTheme from "@/hooks/useTheme";
 import useRootModalStore, { ModalSize, useModal } from "@/store/useRootModalStore";
 
 interface IProps {
@@ -27,6 +28,7 @@ export const RootModalItem = React.memo(function RootModalItem({
 }) {
     const modal = useRootModalStore((state) => state.modals[id]);
     const removeModal = useRootModalStore((state) => state.removeModal);
+    const { headerTextColor, borderColor } = useCustomTheme();
 
     if (!modal || !modal.open) return null;
 
@@ -122,9 +124,23 @@ export const RootModalItem = React.memo(function RootModalItem({
                     />
                     <Dialog.CloseTrigger />
                     {(modal.title || modal.closeBtn) && (
-                        <Dialog.Header pl={"4"} textAlign={"center"}>
-                            <Dialog.Title>
-                                <Text fontWeight={"semibold"}>
+                        <Dialog.Header
+                            px={"5"}
+                            py={"4"}
+                            borderBottomWidth={modal.title ? "1px" : "0px"}
+                            borderColor={borderColor}
+                            display={"flex"}
+                            alignItems={"center"}
+                            justifyContent={"space-between"}
+                            flexShrink={0}
+                        >
+                            <Dialog.Title flex={"1"} textAlign={"left"} pr={"8"}>
+                                <Text
+                                    fontSize={["17px", "18px"]}
+                                    fontWeight={"800"}
+                                    letterSpacing={"-0.2px"}
+                                    color={headerTextColor}
+                                >
                                     {modal.title}
                                 </Text>
                             </Dialog.Title>
@@ -138,7 +154,12 @@ export const RootModalItem = React.memo(function RootModalItem({
                             )}
                         </Dialog.Header>
                     )}
-                    <Dialog.Body flex={isDrawer ? "1" : undefined} overflowY={isDrawer ? "auto" : undefined} p={isDrawer ? "0" : undefined}>
+                    <Dialog.Body
+                        flex={isDrawer ? "1" : undefined}
+                        overflowY={isDrawer ? "auto" : undefined}
+                        p={isDrawer ? "0" : undefined}
+                        pt={modal.title ? "4" : isDrawer ? "0" : undefined}
+                    >
                         <Flex w={"full"} h={isDrawer ? "full" : undefined} overflowY={"hidden"}>
                             {modal.children}
                         </Flex>

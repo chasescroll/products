@@ -5,6 +5,7 @@ import {
     calculateRentalDays,
     formatCategoryLabel,
     getKioskStatusColor,
+    getRentalPriceDisplay,
     normalizeCategoryList,
     toCategoryOptions,
 } from "./utils";
@@ -80,6 +81,47 @@ describe("kiosk utils", () => {
             expect(calculateRentalDays("", "2026-05-04")).toBe(1);
             expect(calculateRentalDays("2026-05-05", "2026-05-01")).toBe(1);
             expect(calculateRentalDays("invalid", "2026-05-01")).toBe(1);
+        });
+    });
+
+    describe("getRentalPriceDisplay", () => {
+        it("returns both daily and hourly prices when both are set", () => {
+            expect(
+                getRentalPriceDisplay({
+                    dailyPrice: 50000,
+                    hourlyPrice: 8000,
+                    price: 99999,
+                    frequency: "BOTH",
+                })
+            ).toEqual({
+                primaryPrice: 50000,
+                primarySuffix: "day",
+                secondaryPrice: 8000,
+                secondarySuffix: "hr",
+                dailyPrice: 50000,
+                hourlyPrice: 8000,
+                hasBoth: true,
+            });
+        });
+
+        it("returns hourly price when only hourlyPrice is set", () => {
+            expect(
+                getRentalPriceDisplay({ hourlyPrice: 7500, dailyPrice: 0, price: 0 })
+            ).toMatchObject({
+                primaryPrice: 7500,
+                primarySuffix: "hr",
+                hasBoth: false,
+            });
+        });
+
+        it("returns daily price when only dailyPrice is set", () => {
+            expect(
+                getRentalPriceDisplay({ dailyPrice: 35000, hourlyPrice: 0, price: 0 })
+            ).toMatchObject({
+                primaryPrice: 35000,
+                primarySuffix: "day",
+                hasBoth: false,
+            });
         });
     });
 });

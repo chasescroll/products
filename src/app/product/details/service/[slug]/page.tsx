@@ -12,6 +12,7 @@ import { IService } from "@/types/product";
 import { useDetails } from "@/store/useUserDetails";
 import {
     ChatBtn,
+    CustomDatePicker,
     LoadingAnimation,
     ShareLink,
     UserImage,
@@ -40,7 +41,7 @@ export default function ServiceDetailPage() {
     } = useCustomTheme();
 
     const [activeImg, setActiveImg] = useState(0);
-    const [bookingDate, setBookingDate] = useState("");
+    const [bookingDate, setBookingDate] = useState<number | "">("");
     const [notes, setNotes] = useState("");
 
     const { data, isLoading } = useFetchData<any>({
@@ -261,12 +262,13 @@ export default function ServiceDetailPage() {
                                             <Text fontSize={"14px"} fontWeight={"700"}>
                                                 Book this Service
                                             </Text>
-                                            <CustomInput
+                                            <CustomDatePicker
                                                 label="Preferred Date *"
-                                                type="datetime-local"
+                                                name={["bookingDate"]}
                                                 value={bookingDate}
-                                                onValueChange={setBookingDate}
-                                                height={"44px"}
+                                                setValue={(_name, val) =>
+                                                    setBookingDate(val ? Number(val) : "")
+                                                }
                                             />
                                             <CustomInput
                                                 textarea

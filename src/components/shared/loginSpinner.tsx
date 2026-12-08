@@ -1,6 +1,6 @@
 "use client"
 import { Box, Flex, Image, Spinner, Text } from "@chakra-ui/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Cookies from "js-cookie"
 import useCustomTheme from "@/hooks/useTheme";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -20,6 +20,7 @@ export default function LogInSpinner() {
     const theme: any = query?.get('theme');
 
     const router = useRouter()
+    const hasRedirectedRef = useRef(false)
     const { primaryColor, mainBackgroundColor, bodyTextColor } = useCustomTheme()
     const { setColorMode } = useColorMode()
 
@@ -30,11 +31,12 @@ export default function LogInSpinner() {
     }, [theme, setColorMode])
 
     useEffect(() => {
-        if (typeof token === "string") {
+        if (hasRedirectedRef.current) return;
+        if (typeof token === "string" && token && token !== "null" && token !== "undefined") {
             // Store token in cookie
             Cookies.set("chase_token", token, {
                 path: "/",
-                secure: true,
+                secure: typeof window !== "undefined" && window.location.protocol === "https:",
                 sameSite: "Lax",
             });
         }
@@ -42,6 +44,8 @@ export default function LogInSpinner() {
         const themeQuery = theme ? `?theme=${theme}` : "";
 
         const timer = setTimeout(() => {
+            if (hasRedirectedRef.current) return;
+            hasRedirectedRef.current = true;
             if (eventId && eventId !== null && eventId !== "null") {
                 router.replace(`/product/details/events/${eventId}${themeQuery}`)
             } else if (rentalId && rentalId !== null && rentalId !== "null") {
@@ -68,7 +72,7 @@ export default function LogInSpinner() {
         }, 1000);
 
         return () => clearTimeout(timer);
-    }, [token, eventId, create, theme, router]);
+    }, [token, eventId, create, theme]);
 
     return (
         <Flex w={"full"} h={"full"} bgColor={mainBackgroundColor} justifyContent={"center"} alignItems={"center"} flexDir={"column"} gap={"3"} >

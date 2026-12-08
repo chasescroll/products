@@ -380,24 +380,74 @@ export type IService = {
     "state": string,
 }
 
+export type BookingStatus =
+    | "PENDING"
+    | "APPROVED"
+    | "IN_PROGRESS"
+    | "AWAITING_CONFIRMATION"
+    | "COMPLETED"
+    | "COMPLETED_WITH_ISSUE"
+    | "REJECTED"
+    | "CANCELLED";
+
+export interface IProductAnalytics {
+    totalSales: number;
+    totalOrders: number;
+    totalCompletedOrders: number;
+    totalListings: number;
+}
+
+export interface IRentalAnalytics {
+    totalSales: number;
+    totalReceipts: number;
+    totalPaidReceipts: number;
+    totalPendingReceipts: number;
+    totalAcceptedReceipts: number;
+    totalCancelledReceipts: number;
+    totalReceivedReceipts: number;
+    totalReturnedReceipts: number;
+    totalListings: number;
+}
+
+export interface IServiceAnalytics {
+    totalSales: number;
+    totalBookings: number;
+    totalCompletedBookings: number;
+    totalPendingBookings: number;
+    totalApprovedBookings: number;
+    totalInProgressBookings: number;
+    totalAwaitingConfirmationBookings: number;
+    totalCompletedWithIssueBookings: number;
+    totalRejectedBookings: number;
+    totalCancelledBookings: number;
+    totalPaidBookings: number;
+    totalListings: number;
+}
+
 export interface IBooking {
     id: string;
     createdDate: number;
     lastModifiedDate?: number;
+    createdBy?: IUser;
+    lastModifiedBy?: IUser;
     isDeleted?: boolean;
+    status?: string;
+    statusCode?: number;
+    returnMessage?: string;
     service: IService;
     business?: IService;
     user: IUser;
-    vendor: IUser;
-    bookingType?: string;
-    bookingStatus?: string;
-    status?: string;
+    businessOwner?: IUser;
+    vendor?: IUser;
     price: number;
-    date?: any;
+    date?: string;
+    description?: string;
+    isCompleted?: boolean;
+    hasPaid?: boolean;
+    bookingStatus?: BookingStatus | string;
+    bookingType?: string;
     startDate?: any;
     endDate?: any;
-    description?: string;
-    hasPaid?: boolean;
     hasReceived?: boolean;
     vendorMarkedDone?: boolean;
     userMarkedDone?: boolean;

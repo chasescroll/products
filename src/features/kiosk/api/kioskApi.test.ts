@@ -107,6 +107,32 @@ describe("kioskApi", () => {
         expect(urls).toEqual(["uploaded-img-1.png", "uploaded-img-2.png"]);
     });
 
+    it("fetches vendor service, rental, and product analytics", async () => {
+        const analytics = await kioskApi.getServiceAnalytics();
+        expect(analytics).toMatchObject({
+            totalSales: 250000,
+            totalBookings: 12,
+            totalCompletedBookings: 7,
+            totalListings: 4,
+        });
+
+        const rentalAnalytics = await kioskApi.getRentalAnalytics();
+        expect(rentalAnalytics).toMatchObject({
+            totalSales: 180000,
+            totalReceipts: 10,
+            totalPaidReceipts: 6,
+            totalListings: 3,
+        });
+
+        const productAnalytics = await kioskApi.getProductAnalytics();
+        expect(productAnalytics).toMatchObject({
+            totalSales: 420000,
+            totalOrders: 18,
+            totalCompletedOrders: 14,
+            totalListings: 6,
+        });
+    });
+
     it("sends booking and receipt status updates to centralized endpoints", async () => {
         server.use(
             http.put(`${BASE_URLS.API}${API_ENDPOINTS.BOOKINGS.CANCEL}`, () =>

@@ -1,8 +1,11 @@
 export const kioskQueryKeys = {
     all: ["kiosk"] as const,
     productCategories: () => [...kioskQueryKeys.all, "product-categories"] as const,
+    productAnalytics: () => [...kioskQueryKeys.all, "product-analytics"] as const,
     rentalCategories: () => [...kioskQueryKeys.all, "rental-categories"] as const,
+    rentalAnalytics: () => [...kioskQueryKeys.all, "rental-analytics"] as const,
     serviceCategories: () => [...kioskQueryKeys.all, "service-categories"] as const,
+    serviceAnalytics: () => [...kioskQueryKeys.all, "service-analytics"] as const,
     productDetail: (id: string) => [...kioskQueryKeys.all, "product", id] as const,
     rentalDetail: (id: string) => [...kioskQueryKeys.all, "rental", id] as const,
     serviceDetail: (id: string) => [...kioskQueryKeys.all, "service", id] as const,

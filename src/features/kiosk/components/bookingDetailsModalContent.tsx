@@ -44,6 +44,13 @@ function getStatusPillMeta(status: string, vendor: boolean) {
     switch (status) {
         case "COMPLETED":
             return { label: "Completed", bg: "#DCFCE7", color: "#15803D", dot: "#22C55E" };
+        case "COMPLETED_WITH_ISSUE":
+            return {
+                label: "Completed with issue",
+                bg: "#FEE2E2",
+                color: "#B91C1C",
+                dot: "#EF4444",
+            };
         case "APPROVED":
         case "ACCEPTED":
             return {
@@ -120,7 +127,9 @@ export function BookingDetailsModalContent({
     const isLongNote = customerNote.length > 140;
 
     const svc = booking.service || booking.business;
-    const counterparty = vendor ? booking.user : booking.vendor || svc?.vendor;
+    const counterparty = vendor
+        ? booking.user
+        : booking.businessOwner || booking.vendor || svc?.vendor;
     const fullName =
         [counterparty?.firstName, counterparty?.lastName]
             .filter(Boolean)
@@ -172,11 +181,8 @@ export function BookingDetailsModalContent({
             overflowY={"auto"}
             overflowX={"hidden"}
         >
-            {/* Centered Header + Status Pill */}
-            <Flex flexDir={"column"} alignItems={"center"} gap={"2"}>
-                <Text fontSize={"20px"} fontWeight={"800"} color={headerTextColor}>
-                    {vendor ? "Booking request" : "Booking details"}
-                </Text>
+            {/* Status Pill */}
+            <Flex justifyContent={"center"}>
                 <Flex
                     alignItems={"center"}
                     gap={"1.5"}
@@ -345,6 +351,16 @@ export function BookingDetailsModalContent({
                 <Box w={"full"} h={"1px"} bgColor={borderColor} />
 
                 <Flex flexDir={"column"} gap={"2"} fontSize={"12px"}>
+                    <Flex justifyContent={"space-between"} gap={"3"}>
+                        <Text color={bodyTextColor}>Payment</Text>
+                        <Text
+                            fontWeight={"700"}
+                            color={booking.hasPaid ? "#16A34A" : "#D97706"}
+                            textAlign={"right"}
+                        >
+                            {booking.hasPaid ? "Paid" : "Unpaid"}
+                        </Text>
+                    </Flex>
                     <Flex justifyContent={"space-between"} gap={"3"}>
                         <Text color={bodyTextColor}>Phone</Text>
                         <Text fontWeight={"600"} color={headerTextColor} textAlign={"right"}>

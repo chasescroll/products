@@ -38,7 +38,7 @@ export default function EventCreator(props: IEventType) {
 
     const clickHandler = () => { 
         // router.push("/dashboard/profile/" + createdBy?.userId) 
-        window.location.href = `${DASHBOARDPAGE_URL}/dashboard/profile/${createdBy?.userId}?token=${token}&theme=${colorMode}}`;
+        window.location.href = `${DASHBOARDPAGE_URL}/dashboard/profile/${createdBy?.userId}?token=${token}&theme=${colorMode}`;
     }
 
     const { 

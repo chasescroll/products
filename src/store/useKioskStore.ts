@@ -56,7 +56,18 @@ export const useKioskStore = create<KioskStoreState>((set) => ({
         })),
     setStatusFilter: (status) => set({ statusFilter: status }),
     setSortBy: (sortBy) => set({ sortBy }),
-    setListSummary: (listSummary) => set({ listSummary }),
+    setListSummary: (listSummary) =>
+        set((state) => {
+            const prev = state.listSummary;
+            if (
+                prev.total === listSummary.total &&
+                prev.label === listSummary.label &&
+                JSON.stringify(prev.counts) === JSON.stringify(listSummary.counts)
+            ) {
+                return state;
+            }
+            return { listSummary };
+        }),
     resetFilters: () =>
         set(() => ({
             initialFilter: { ...emptyFilter },

@@ -2,7 +2,8 @@
 
 import { Chat } from "@/types/chat";
 import httpService from "@/lib/httpService";
-import { DASHBOARDPAGE_URL, WEBSITE_URL } from "@/lib/legacyUrls";
+import { EXTERNAL_LINKS } from "@/constants/urls";
+import { WEBSITE_URL } from "@/lib/legacyUrls";
 import useCustomTheme from "@/hooks/useTheme"; 
 import { MessageIcon } from "@/svg";
 import { Button } from "@chakra-ui/react";
@@ -39,7 +40,7 @@ function ChatBtn(props: Props) {
         chatID: chat?.id,
       };
  
-      window.location.href = `${DASHBOARDPAGE_URL}/dashboard/chats?activeID=${obj?.chatID}`;
+      window.location.href = EXTERNAL_LINKS.DASHBOARD_CHATS(obj?.chatID);
       // router.push(`/dashboard/chats?activeID=${obj?.chatID}`);
       // sendMessage.mutate(obj)
     },

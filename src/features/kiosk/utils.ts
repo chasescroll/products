@@ -66,6 +66,69 @@ export function calculatePercentagePrice(
     return Math.max(minPrice, Math.round(currentPrice * (1 + percent / 100)));
 }
 
+export interface RentalPriceDisplay {
+    primaryPrice: number;
+    primarySuffix: "day" | "hr";
+    secondaryPrice?: number;
+    secondarySuffix?: "day" | "hr";
+    dailyPrice: number;
+    hourlyPrice: number;
+    hasBoth: boolean;
+}
+
+export function getRentalPriceDisplay(rental?: {
+    dailyPrice?: number | string | null;
+    hourlyPrice?: number | string | null;
+    price?: number | string | null;
+    frequency?: string | null;
+}): RentalPriceDisplay {
+    const daily = Number(rental?.dailyPrice || 0);
+    const hourly = Number(rental?.hourlyPrice || 0);
+    const fallback = Number(rental?.price || 0);
+    const freq = (rental?.frequency || "DAILY").toUpperCase();
+
+    if (daily > 0 && hourly > 0) {
+        return {
+            primaryPrice: daily,
+            primarySuffix: "day",
+            secondaryPrice: hourly,
+            secondarySuffix: "hr",
+            dailyPrice: daily,
+            hourlyPrice: hourly,
+            hasBoth: true,
+        };
+    }
+
+    if (hourly > 0) {
+        return {
+            primaryPrice: hourly,
+            primarySuffix: "hr",
+            dailyPrice: 0,
+            hourlyPrice: hourly,
+            hasBoth: false,
+        };
+    }
+
+    if (daily > 0) {
+        return {
+            primaryPrice: daily,
+            primarySuffix: "day",
+            dailyPrice: daily,
+            hourlyPrice: 0,
+            hasBoth: false,
+        };
+    }
+
+    const isHourly = freq === "HOURLY";
+    return {
+        primaryPrice: fallback,
+        primarySuffix: isHourly ? "hr" : "day",
+        dailyPrice: isHourly ? 0 : fallback,
+        hourlyPrice: isHourly ? fallback : 0,
+        hasBoth: false,
+    };
+}
+
 export function calculateRentalDays(
     startDate: string,
     endDate: string,
