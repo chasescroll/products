@@ -107,7 +107,7 @@ export const RootModalItem = React.memo(function RootModalItem({
                     roundedLeft={isDrawer ? ["24px", "24px", "24px"] : undefined}
                     overflow={"hidden"}
                     maxH={isDrawer ? ["90dvh", "90dvh", "100dvh"] : ["90dvh", "90dvh", "90vh"]}
-                    minH={["fit-content", "fit-content", "fit-content"]}
+                    minH={"0"}
                     pb={["env(safe-area-inset-bottom)", "env(safe-area-inset-bottom)", "0px"]}
                 >
                     {/* Mobile Bottom Sheet Handle */}
@@ -155,12 +155,15 @@ export const RootModalItem = React.memo(function RootModalItem({
                         </Dialog.Header>
                     )}
                     <Dialog.Body
-                        flex={isDrawer ? "1" : undefined}
-                        overflowY={isDrawer ? "auto" : undefined}
+                        flex={"1"}
+                        minH={"0"}
+                        overflowY={"auto"}
+                        overflowX={"hidden"}
                         p={isDrawer ? "0" : undefined}
                         pt={modal.title ? "4" : isDrawer ? "0" : undefined}
+                        style={{ WebkitOverflowScrolling: "touch" }}
                     >
-                        <Flex w={"full"} h={isDrawer ? "full" : undefined} overflowY={"hidden"}>
+                        <Flex w={"full"} minH={isDrawer ? ["auto", "auto", "full"] : undefined}>
                             {modal.children}
                         </Flex>
                     </Dialog.Body>

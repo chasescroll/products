@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Badge, Box, Flex, Grid, GridItem, Text } from "@chakra-ui/react";
 import moment from "moment";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,14 +24,22 @@ import { useModal } from "@/store/useRootModalStore";
 import usePayStack from "@/hooks/usePayStack";
 import { kioskApi } from "../api/kioskApi";
 import { kioskQueryKeys } from "../api/queryKeys";
-import { FiCheck, FiCopy, FiMinus, FiPlus } from "react-icons/fi";
+import { FiCheck, FiCopy, FiMinus, FiPlus, FiStar } from "react-icons/fi";
 import { KioskAnalyticsRow, KioskAnalyticsStat } from "./kioskAnalyticsRow";
 import { ManagementListCard, StatusTone } from "./managementListCard";
+import {
+    LeaveReviewModalContent,
+    LeaveReviewTarget,
+} from "./leaveReviewModalContent";
 import { getRentalPriceDisplay } from "../utils";
 
 export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
     const { userId } = useDetails((state) => state);
     const queryClient = useQueryClient();
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
+    const typeIdParam = searchParams?.get("typeId") || "";
     const {
         mainBackgroundColor,
         secondaryBackgroundColor,
@@ -41,6 +50,9 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
     } = useCustomTheme();
 
     const [selected, setSelected] = useState<IReceipt | null>(null);
+    const [selectedId, setSelectedId] = useState<string | null>(
+        typeIdParam || null
+    );
     const [negotiatedPrice, setNegotiatedPrice] = useState<number>(0);
     const [copiedId, setCopiedId] = useState(false);
     const [vendorDoneIds, setVendorDoneIds] = useState<string[]>(() => {
@@ -65,6 +77,20 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
             return [];
         }
     });
+    const [reviewTarget, setReviewTarget] = useState<LeaveReviewTarget | null>(
+        null
+    );
+    const [reviewedIds, setReviewedIds] = useState<string[]>(() => {
+        if (typeof window === "undefined") return [];
+        try {
+            const raw = window.localStorage.getItem(
+                "chasescroll_reviewed_rentals"
+            );
+            return raw ? JSON.parse(raw) : [];
+        } catch {
+            return [];
+        }
+    });
 
     const queryName = vendor ? "vendor-rental-receipts" : "my-rental-receipts";
 
@@ -83,8 +109,45 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
         enabled: vendor,
     });
 
+    useEffect(() => {
+        if (typeIdParam) {
+            setSelectedId(typeIdParam);
+        }
+    }, [typeIdParam]);
+
+    const closeReceipt = () => {
+        setSelected(null);
+        setSelectedId(null);
+        if (searchParams?.has("typeId")) {
+            const params = new URLSearchParams(searchParams.toString());
+            params.delete("typeId");
+            const qs = params.toString();
+            router.replace(qs ? `${pathname}?${qs}` : pathname, {
+                scroll: false,
+            });
+        }
+    };
+
+    const { data: fetchedReceipt, isLoading: isLoadingReceipt } = useQuery({
+        queryKey: ["receipt-detail", selectedId],
+        queryFn: () => kioskApi.getReceiptById(selectedId!),
+        enabled: Boolean(selectedId),
+    });
+
+    useEffect(() => {
+        if (fetchedReceipt && fetchedReceipt.id === selectedId) {
+            setSelected(fetchedReceipt);
+            setNegotiatedPrice(Number(fetchedReceipt.price || 0));
+        }
+    }, [fetchedReceipt, selectedId]);
+
     const invalidateReceipts = () => {
         queryClient.invalidateQueries({ queryKey: [queryName] });
+        if (selectedId) {
+            queryClient.invalidateQueries({
+                queryKey: ["receipt-detail", selectedId],
+            });
+        }
         if (vendor) {
             queryClient.invalidateQueries({
                 queryKey: kioskQueryKeys.rentalAnalytics(),
@@ -103,7 +166,7 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                 closable: true,
             });
             invalidateReceipts();
-            setSelected(null);
+            closeReceipt();
         },
         onError: (err: any) => {
             toaster.create({
@@ -255,13 +318,14 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                 typeID: receipt.id,
             },
             {
-                onSuccess: () => setSelected(null),
+                onSuccess: () => closeReceipt(),
             }
         );
     };
 
     const openReceipt = (item: IReceipt) => {
         setSelected(item);
+        setSelectedId(item.id);
         setNegotiatedPrice(Number(item.price || 0));
     };
 
@@ -410,23 +474,21 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
     };
 
     useModal({
-        open: Boolean(selected),
+        open: Boolean(selectedId || selected),
         size: "md",
         variant: "drawer",
         title: "Rental Receipt",
         closeBtn: true,
-        close: () => setSelected(null),
+        close: closeReceipt,
         children: selected ? (
             <Flex
                 flexDir={"column"}
                 w={"full"}
-                h={"full"}
+                minH={["auto", "auto", "full"]}
                 px={"5"}
-                pb={"5"}
+                pb={"6"}
                 pt={"2"}
                 gap={"4"}
-                overflowY={"auto"}
-                overflowX={"hidden"}
             >
                 <Box
                     w={"full"}
@@ -883,20 +945,69 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                     )}
 
                     {!vendor && selected?.hasPaid && isClientReceived && (
-                        <Flex
-                            w={"full"}
-                            h={"42px"}
-                            rounded={"full"}
-                            bgColor={"#DCFCE7"}
-                            color={"#15803D"}
-                            alignItems={"center"}
-                            justifyContent={"center"}
-                            fontSize={"13px"}
-                            fontWeight={"600"}
-                            gap={"1.5"}
-                        >
-                            <FiCheck size={15} />
-                            <Text>Rental Received</Text>
+                        <Flex flexDir={"column"} gap={"2.5"} w={"full"}>
+                            <Flex
+                                w={"full"}
+                                h={"42px"}
+                                rounded={"full"}
+                                bgColor={"#DCFCE7"}
+                                color={"#15803D"}
+                                alignItems={"center"}
+                                justifyContent={"center"}
+                                fontSize={"13px"}
+                                fontWeight={"600"}
+                                gap={"1.5"}
+                            >
+                                <FiCheck size={15} />
+                                <Text>Rental Received</Text>
+                            </Flex>
+                            {Boolean(selected?.rental?.hasReviewed) ||
+                            reviewedIds.includes(selected.id) ? (
+                                <Flex
+                                    w={"full"}
+                                    h={"42px"}
+                                    rounded={"full"}
+                                    bgColor={"#FEF3C7"}
+                                    color={"#B45309"}
+                                    alignItems={"center"}
+                                    justifyContent={"center"}
+                                    fontSize={"13px"}
+                                    fontWeight={"600"}
+                                    gap={"1.5"}
+                                >
+                                    <FiStar size={14} />
+                                    <Text>Review Submitted</Text>
+                                </Flex>
+                            ) : (
+                                <CustomButton
+                                    text={
+                                        <Flex alignItems={"center"} gap={"2"}>
+                                            <FiStar size={15} />
+                                            <Text>Leave a Review</Text>
+                                        </Flex>
+                                    }
+                                    width={"full"}
+                                    backgroundColor={"#5D70F9"}
+                                    color={"white"}
+                                    borderRadius={"full"}
+                                    height={"44px"}
+                                    fontSize={"13px"}
+                                    onClick={() =>
+                                        setReviewTarget({
+                                            typeId:
+                                                selected?.rental?.id ||
+                                                selected.id,
+                                            reviewType: "RENTAL",
+                                            itemName:
+                                                selected?.rental?.name ||
+                                                "Rental",
+                                            itemImage:
+                                                selected?.rental?.images?.[0],
+                                            recordId: selected.id,
+                                        })
+                                    }
+                                />
+                            )}
                         </Flex>
                     )}
 
@@ -967,6 +1078,52 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                         )}
                 </Box>
             </Flex>
+        ) : selectedId ? (
+            <Flex
+                w={"full"}
+                h={"full"}
+                alignItems={"center"}
+                justifyContent={"center"}
+                p={"6"}
+            >
+                <LoadingAnimation loading={isLoadingReceipt}>
+                    <Text fontSize={"14px"} color={bodyTextColor}>
+                        Receipt not found
+                    </Text>
+                </LoadingAnimation>
+            </Flex>
+        ) : null,
+    });
+
+    useModal({
+        open: Boolean(reviewTarget),
+        size: "md",
+        title: "Leave a Review",
+        closeBtn: true,
+        close: () => setReviewTarget(null),
+        children: reviewTarget ? (
+            <LeaveReviewModalContent
+                target={reviewTarget}
+                onClose={() => setReviewTarget(null)}
+                onSubmitted={(recordId) => {
+                    if (!recordId) return;
+                    setReviewedIds((prev) => {
+                        const next = prev.includes(recordId)
+                            ? prev
+                            : [...prev, recordId];
+                        try {
+                            window.localStorage.setItem(
+                                "chasescroll_reviewed_rentals",
+                                JSON.stringify(next)
+                            );
+                        } catch {
+                            // ignore storage errors
+                        }
+                        return next;
+                    });
+                    invalidateReceipts();
+                }}
+            />
         ) : null,
     });
 

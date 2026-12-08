@@ -9,6 +9,7 @@ import {
     FiMessageCircle,
     FiMinus,
     FiPlus,
+    FiStar,
 } from "react-icons/fi";
 import useCustomTheme from "@/hooks/useTheme";
 import { assetUrl, EXTERNAL_LINKS } from "@/constants/urls";
@@ -31,6 +32,8 @@ export interface BookingDetailsModalContentProps {
     onMarkDone: () => void;
     onCancel: () => void;
     onDelete: () => void;
+    onLeaveReview?: () => void;
+    hasReviewed?: boolean;
     isUpdatingPrice: boolean;
     isAccepting: boolean;
     isDeclining: boolean;
@@ -103,6 +106,8 @@ export function BookingDetailsModalContent({
     onMarkDone,
     onCancel,
     onDelete,
+    onLeaveReview,
+    hasReviewed,
     isUpdatingPrice,
     isAccepting,
     isDeclining,
@@ -193,13 +198,11 @@ export function BookingDetailsModalContent({
         <Flex
             flexDir={"column"}
             w={"full"}
-            h={"full"}
+            minH={["auto", "auto", "full"]}
             px={"5"}
-            pb={"5"}
+            pb={"6"}
             pt={"1"}
             gap={"4"}
-            overflowY={"auto"}
-            overflowX={"hidden"}
         >
             {/* Status Pill */}
             <Flex justifyContent={"center"}>
@@ -737,6 +740,43 @@ export function BookingDetailsModalContent({
                             />
                         </Grid>
                     ))}
+                {!vendor &&
+                    (status === "COMPLETED" ||
+                        status === "COMPLETED_WITH_ISSUE" ||
+                        Boolean(booking.isCompleted)) &&
+                    (hasReviewed ? (
+                        <Flex
+                            w={"full"}
+                            h={"42px"}
+                            rounded={"full"}
+                            bgColor={"#FEF3C7"}
+                            color={"#B45309"}
+                            alignItems={"center"}
+                            justifyContent={"center"}
+                            fontSize={"13px"}
+                            fontWeight={"600"}
+                            gap={"1.5"}
+                        >
+                            <FiStar size={14} />
+                            <Text>Review Submitted</Text>
+                        </Flex>
+                    ) : onLeaveReview ? (
+                        <CustomButton
+                            text={
+                                <Flex alignItems={"center"} gap={"2"}>
+                                    <FiStar size={15} />
+                                    <Text>Leave a Review</Text>
+                                </Flex>
+                            }
+                            width={"full"}
+                            backgroundColor={"#5D70F9"}
+                            color={"white"}
+                            borderRadius={"full"}
+                            height={"44px"}
+                            fontSize={"13px"}
+                            onClick={onLeaveReview}
+                        />
+                    ) : null)}
             </Box>
         </Flex>
     );

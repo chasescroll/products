@@ -1,14 +1,16 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 import { Badge, Flex, Text } from "@chakra-ui/react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { IoIosArrowBack } from "react-icons/io";
+import { FiStar } from "react-icons/fi";
 import moment from "moment";
 import useCustomTheme from "@/hooks/useTheme";
 import { useFetchData } from "@/hooks/useFetchData";
 import { IOrder } from "@/types/product";
 import { useDetails } from "@/store/useUserDetails";
+import { useModal } from "@/store/useRootModalStore";
 import {
     ChatBtn,
     CustomButton,
@@ -16,6 +18,10 @@ import {
     ProductImageScroller,
     UserImage,
 } from "@/components/shared";
+import {
+    LeaveReviewModalContent,
+    LeaveReviewTarget,
+} from "@/features/kiosk/components/leaveReviewModalContent";
 import { capitalizeFLetter } from "@/utils/capitalLetter";
 import { formatNumber } from "@/utils/numberFormat";
 import { API_ENDPOINTS } from "@/constants/urls";
@@ -47,6 +53,57 @@ export default function OrderDetailPage() {
     const order: IOrder | undefined = data?.content?.[0] || data;
     const isBuyer = order?.user?.userId === userId;
     const counterpart = isBuyer ? order?.vendor : order?.user;
+    const [reviewTarget, setReviewTarget] = useState<LeaveReviewTarget | null>(
+        null
+    );
+    const [hasSubmittedReview, setHasSubmittedReview] = useState<boolean>(
+        () => {
+            if (typeof window === "undefined") return false;
+            try {
+                const raw = window.localStorage.getItem(
+                    "chasescroll_reviewed_products"
+                );
+                const ids: string[] = raw ? JSON.parse(raw) : [];
+                return Boolean(slug && ids.includes(slug));
+            } catch {
+                return false;
+            }
+        }
+    );
+
+    useModal({
+        open: Boolean(reviewTarget),
+        size: "md",
+        title: "Leave a Review",
+        closeBtn: true,
+        close: () => setReviewTarget(null),
+        children: reviewTarget ? (
+            <LeaveReviewModalContent
+                target={reviewTarget}
+                onClose={() => setReviewTarget(null)}
+                onSubmitted={(recordId) => {
+                    setHasSubmittedReview(true);
+                    if (recordId) {
+                        try {
+                            const raw = window.localStorage.getItem(
+                                "chasescroll_reviewed_products"
+                            );
+                            const ids: string[] = raw ? JSON.parse(raw) : [];
+                            if (!ids.includes(recordId)) {
+                                window.localStorage.setItem(
+                                    "chasescroll_reviewed_products",
+                                    JSON.stringify([...ids, recordId])
+                                );
+                            }
+                        } catch {
+                            // ignore storage errors
+                        }
+                    }
+                    refetch();
+                }}
+            />
+        ) : null,
+    });
 
     const confirmDelivery = useMutation({
         mutationFn: () =>
@@ -222,6 +279,55 @@ export default function OrderDetailPage() {
                                         onClick={() => confirmDelivery.mutate()}
                                     />
                                 )}
+
+                            {isBuyer &&
+                                (order.hasReceived ||
+                                    order.orderStatus === "DELIVERED") &&
+                                (Boolean(order?.product?.hasReviewed) ||
+                                hasSubmittedReview ? (
+                                    <Flex
+                                        w={"full"}
+                                        h={"44px"}
+                                        rounded={"full"}
+                                        bgColor={"#FEF3C7"}
+                                        color={"#B45309"}
+                                        alignItems={"center"}
+                                        justifyContent={"center"}
+                                        fontSize={"13px"}
+                                        fontWeight={"600"}
+                                        gap={"1.5"}
+                                    >
+                                        <FiStar size={14} />
+                                        <Text>Review Submitted</Text>
+                                    </Flex>
+                                ) : (
+                                    <CustomButton
+                                        text={
+                                            <Flex alignItems={"center"} gap={"2"}>
+                                                <FiStar size={15} />
+                                                <Text>Leave a Review</Text>
+                                            </Flex>
+                                        }
+                                        height={"46px"}
+                                        borderRadius={"full"}
+                                        backgroundColor={"#5D70F9"}
+                                        color={"white"}
+                                        onClick={() =>
+                                            setReviewTarget({
+                                                typeId:
+                                                    order?.product?.id ||
+                                                    order.id,
+                                                reviewType: "PRODUCT",
+                                                itemName:
+                                                    order?.product?.name ||
+                                                    "Product",
+                                                itemImage:
+                                                    order?.product?.images?.[0],
+                                                recordId: order.id,
+                                            })
+                                        }
+                                    />
+                                ))}
                         </Flex>
                     )}
                 </LoadingAnimation>
