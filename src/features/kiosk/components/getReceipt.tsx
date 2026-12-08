@@ -140,20 +140,54 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
         setNegotiatedPrice(Number(item.price || 0));
     };
 
-    const rentalInitialTotal = (() => {
-        if (!selected) return 0;
+    const rentalBilling = (() => {
+        if (!selected) {
+            return {
+                isHourly: false,
+                unitRate: 0,
+                frequency: 1,
+                quantity: 1,
+                initialTotal: 0,
+            };
+        }
         const rate = getRentalPriceDisplay(selected?.rental);
-        const isHourly = selected?.rental?.frequency?.toLowerCase() === "hourly";
+        const freq = Math.max(1, Number(selected?.frequency || 1));
+        const qty = Math.max(1, Number(selected?.quantity || 1));
+        const receiptPrice = Number(selected?.price || 0);
+        const receiptFreq = String(selected?.durationFrequency || "").toUpperCase();
+
+        let isHourly = false;
+        if (receiptFreq === "HOURLY") {
+            isHourly = true;
+        } else if (receiptFreq === "DAILY") {
+            isHourly = false;
+        } else if (rate.dailyPrice > 0 && rate.hourlyPrice > 0) {
+            const dailyTotal = rate.dailyPrice * freq * qty;
+            const hourlyTotal = rate.hourlyPrice * freq * qty;
+            isHourly =
+                Math.abs(hourlyTotal - receiptPrice) <
+                Math.abs(dailyTotal - receiptPrice);
+        } else if (rate.hourlyPrice > 0 && rate.dailyPrice === 0) {
+            isHourly = true;
+        } else {
+            isHourly =
+                String(selected?.rental?.frequency || "").toUpperCase() ===
+                "HOURLY";
+        }
+
         const unitRate = isHourly
             ? rate.hourlyPrice || rate.dailyPrice
             : rate.dailyPrice || rate.hourlyPrice;
-        const freq = Math.max(1, Number(selected?.frequency || 1));
-        if (unitRate > 0) return unitRate * freq;
-        return Number(selected?.price || 0);
+        const initialTotal = unitRate > 0 ? unitRate * freq * qty : receiptPrice;
+
+        return { isHourly, unitRate, frequency: freq, quantity: qty, initialTotal };
     })();
+
+    const rentalInitialTotal = rentalBilling.initialTotal;
 
     const adjustByFivePercent = (dir: 1 | -1) => {
         const base = rentalInitialTotal || Number(selected?.price || 0);
+        if (base <= 0) return;
         const step = Math.max(100, Math.round(base * 0.05));
         const current = negotiatedPrice || Number(selected?.price || 0);
         setNegotiatedPrice(Math.max(step, current + dir * step));
@@ -251,37 +285,31 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                     <Flex justifyContent={"space-between"}>
                         <Text color={bodyTextColor}>Duration</Text>
                         <Text fontWeight={"600"} color={headerTextColor}>
-                            {selected?.frequency || 1}{" "}
-                            {selected?.rental?.frequency?.toLowerCase() === "hourly"
-                                ? "hr(s)"
-                                : "day(s)"}
+                            {rentalBilling.frequency}{" "}
+                            {rentalBilling.isHourly ? "hr(s)" : "day(s)"}
                         </Text>
                     </Flex>
+                    {rentalBilling.quantity > 1 && (
+                        <Flex justifyContent={"space-between"}>
+                            <Text color={bodyTextColor}>Quantity</Text>
+                            <Text fontWeight={"600"} color={headerTextColor}>
+                                {rentalBilling.quantity}
+                            </Text>
+                        </Flex>
+                    )}
                     <Flex justifyContent={"space-between"}>
                         <Text color={bodyTextColor}>Rental Rate</Text>
                         <Flex gap={"2"} flexWrap={"wrap"} justifyContent={"flex-end"}>
-                            {(() => {
-                                const rate = getRentalPriceDisplay(selected?.rental);
-                                return (
-                                    <>
-                                        {rate.dailyPrice > 0 && (
-                                            <Text fontWeight={"700"} color={headerTextColor}>
-                                                {formatNumber(rate.dailyPrice)} / day
-                                            </Text>
-                                        )}
-                                        {rate.hourlyPrice > 0 && (
-                                            <Text fontWeight={"700"} color={headerTextColor}>
-                                                {formatNumber(rate.hourlyPrice)} / hr
-                                            </Text>
-                                        )}
-                                        {rate.dailyPrice === 0 && rate.hourlyPrice === 0 && (
-                                            <Text fontWeight={"700"} color={headerTextColor}>
-                                                {formatNumber(selected?.price || 0)}
-                                            </Text>
-                                        )}
-                                    </>
-                                );
-                            })()}
+                            {rentalBilling.unitRate > 0 ? (
+                                <Text fontWeight={"700"} color={headerTextColor}>
+                                    {formatNumber(rentalBilling.unitRate)} /{" "}
+                                    {rentalBilling.isHourly ? "hr" : "day"}
+                                </Text>
+                            ) : (
+                                <Text fontWeight={"700"} color={headerTextColor}>
+                                    {formatNumber(selected?.price || 0)}
+                                </Text>
+                            )}
                         </Flex>
                     </Flex>
                     <Flex justifyContent={"space-between"}>

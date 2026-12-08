@@ -232,7 +232,7 @@ export default function RentalDetailPage() {
 
                                     {!isOwner ? (
                                         <Flex gap={"3"} pt={"2"} flexDir={["column", "row", "row"]} h={"full"} >
-                                            <Flex
+                                            {/* <Flex
                                                 alignItems={"center"}
                                                 gap={"3"}
                                                 borderWidth={"1px"}
@@ -265,7 +265,7 @@ export default function RentalDetailPage() {
                                                 >
                                                     <FiPlus />
                                                 </Box>
-                                            </Flex>
+                                            </Flex> */}
                                             <Flex h={"48px"} >
 
                                                 <CustomButton

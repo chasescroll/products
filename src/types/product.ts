@@ -278,7 +278,9 @@ export interface IReceipt {
     "hasPaid": any,
     "address": IAddress,
     hasReceived: boolean,
-    frequency: any
+    frequency: any,
+    durationFrequency?: string,
+    quantity?: number,
     vendor: IUser
 }
 
