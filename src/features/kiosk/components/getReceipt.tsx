@@ -168,6 +168,9 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
             : 0;
     const isNegotiatedPriceChanged =
         Boolean(selected) && negotiatedPrice !== Number(selected?.price || 0);
+    const isRentalPriceAccepted =
+        selected?.approvalStatus === "ACCEPTED" ||
+        selected?.approvalStatus === "APPROVED";
 
     const statusBadgeColor = (status?: string) => {
         if (status === "ACCEPTED" || status === "COMPLETED") return "green";
@@ -302,6 +305,7 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                             borderWidth={"1px"}
                             borderColor={borderColor}
                             bgColor={mainBackgroundColor}
+                            opacity={isRentalPriceAccepted ? 0.55 : 1}
                         >
                             <Flex
                                 alignItems={"center"}
@@ -313,9 +317,11 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                     fontWeight={"600"}
                                     color={headerTextColor}
                                 >
-                                    You can negotiate this price by 5%
+                                    {isRentalPriceAccepted
+                                        ? "Price accepted — negotiation disabled"
+                                        : "You can negotiate this price by 5%"}
                                 </Text>
-                                {isNegotiatedPriceChanged && (
+                                {!isRentalPriceAccepted && isNegotiatedPriceChanged && (
                                     <Text
                                         as={"button"}
                                         fontSize={"12px"}
@@ -356,8 +362,8 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                                 fontWeight={"700"}
                                                 color={
                                                     rentalPercentDiff < 0
-                                                        ? "#16A34A"
-                                                        : "#D97706"
+                                                        ? "#DC2626"
+                                                        : "#16A34A"
                                                 }
                                             >
                                                 {rentalPercentDiff < 0
@@ -384,14 +390,25 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                     <Flex
                                         as={"button"}
                                         aria-label={"Decrease price by 5%"}
-                                        onClick={() => adjustByFivePercent(-1)}
+                                        onClick={() => {
+                                            if (!isRentalPriceAccepted)
+                                                adjustByFivePercent(-1);
+                                        }}
                                         w={"48px"}
                                         h={"38px"}
                                         alignItems={"center"}
                                         justifyContent={"center"}
                                         color={headerTextColor}
-                                        cursor={"pointer"}
-                                        _hover={{ opacity: 0.75 }}
+                                        cursor={
+                                            isRentalPriceAccepted
+                                                ? "not-allowed"
+                                                : "pointer"
+                                        }
+                                        _hover={
+                                            isRentalPriceAccepted
+                                                ? undefined
+                                                : { opacity: 0.75 }
+                                        }
                                     >
                                         <FiMinus size={"15px"} />
                                     </Flex>
@@ -403,14 +420,25 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                     <Flex
                                         as={"button"}
                                         aria-label={"Increase price by 5%"}
-                                        onClick={() => adjustByFivePercent(1)}
+                                        onClick={() => {
+                                            if (!isRentalPriceAccepted)
+                                                adjustByFivePercent(1);
+                                        }}
                                         w={"48px"}
                                         h={"38px"}
                                         alignItems={"center"}
                                         justifyContent={"center"}
                                         color={headerTextColor}
-                                        cursor={"pointer"}
-                                        _hover={{ opacity: 0.75 }}
+                                        cursor={
+                                            isRentalPriceAccepted
+                                                ? "not-allowed"
+                                                : "pointer"
+                                        }
+                                        _hover={
+                                            isRentalPriceAccepted
+                                                ? undefined
+                                                : { opacity: 0.75 }
+                                        }
                                     >
                                         <FiPlus size={"15px"} />
                                     </Flex>
@@ -425,7 +453,11 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                         fontWeight={"800"}
                                         color={primaryColor}
                                     >
-                                        {formatNumber(negotiatedPrice)}
+                                        {formatNumber(
+                                            isRentalPriceAccepted
+                                                ? Number(selected?.price || 0)
+                                                : negotiatedPrice
+                                        )}
                                     </Text>
                                 </Flex>
                             </Flex>
@@ -436,17 +468,20 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                 height={"40px"}
                                 fontSize={"13px"}
                                 borderRadius={"full"}
-                                disabled={
+                                disable={
+                                    isRentalPriceAccepted ||
                                     !isNegotiatedPriceChanged ||
                                     negotiatedPrice <= 0
                                 }
                                 isLoading={updatePrice.isPending}
-                                onClick={() =>
-                                    updatePrice.mutate({
-                                        id: selected.id,
-                                        price: negotiatedPrice,
-                                    })
-                                }
+                                onClick={() => {
+                                    if (!isRentalPriceAccepted) {
+                                        updatePrice.mutate({
+                                            id: selected.id,
+                                            price: negotiatedPrice,
+                                        });
+                                    }
+                                }}
                             />
                         </Flex>
                     )}
@@ -509,7 +544,9 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                             />
                         )}
 
-                    {!vendor && selected?.approvalStatus === "PENDING" && (
+                    {!vendor &&
+                        selected?.approvalStatus === "PENDING" &&
+                        !selected?.hasPaid && (
                         <CustomButton
                             text={"Cancel Request"}
                             width={"full"}

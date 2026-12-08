@@ -137,7 +137,7 @@ export function ServiceBookingModalContent({
                         <Text
                             fontSize={"12px"}
                             fontWeight={"700"}
-                            color={percentDiff < 0 ? "#16A34A" : primaryColor}
+                            color={percentDiff < 0 ? "#DC2626" : "#16A34A"}
                         >
                             ({percentDiff > 0 ? `+${percentDiff}%` : `${percentDiff}%`})
                         </Text>
