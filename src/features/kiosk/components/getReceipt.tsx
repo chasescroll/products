@@ -23,7 +23,7 @@ import { useModal } from "@/store/useRootModalStore";
 import usePayStack from "@/hooks/usePayStack";
 import { kioskApi } from "../api/kioskApi";
 import { kioskQueryKeys } from "../api/queryKeys";
-import { FiMinus, FiPlus } from "react-icons/fi";
+import { FiCheck, FiCopy, FiMinus, FiPlus } from "react-icons/fi";
 import { KioskAnalyticsRow, KioskAnalyticsStat } from "./kioskAnalyticsRow";
 import { ManagementListCard, StatusTone } from "./managementListCard";
 import { getRentalPriceDisplay } from "../utils";
@@ -42,6 +42,7 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
 
     const [selected, setSelected] = useState<IReceipt | null>(null);
     const [negotiatedPrice, setNegotiatedPrice] = useState<number>(0);
+    const [copiedId, setCopiedId] = useState(false);
 
     const queryName = vendor ? "vendor-rental-receipts" : "my-rental-receipts";
 
@@ -125,18 +126,67 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
             setSelected((prev) =>
                 prev
                     ? {
-                          ...prev,
-                          price: variables.price,
-                          ...(variables.preservePending
-                              ? { approvalStatus: "PENDING" }
-                              : {}),
-                      }
+                        ...prev,
+                        price: variables.price,
+                        ...(variables.preservePending
+                            ? { approvalStatus: "PENDING" }
+                            : {}),
+                    }
                     : null
             );
         },
         onError: (err: any) => {
             toaster.create({
                 title: err?.response?.data?.message || "Failed to update price",
+                type: "error",
+                closable: true,
+            });
+        },
+    });
+
+    const markAsReceived = useMutation({
+        mutationFn: (receiptId: string) =>
+            kioskApi.markReceiptAsReceived(receiptId),
+        onSuccess: () => {
+            toaster.create({
+                title: "Rental marked as received",
+                type: "success",
+                closable: true,
+            });
+            invalidateReceipts();
+            setSelected((prev) =>
+                prev ? { ...prev, hasReceived: true } : null
+            );
+        },
+        onError: (err: any) => {
+            toaster.create({
+                title:
+                    err?.response?.data?.message ||
+                    "Failed to mark rental as received",
+                type: "error",
+                closable: true,
+            });
+        },
+    });
+
+    const markAsDone = useMutation({
+        mutationFn: (id: string) => kioskApi.markRentalAsDone(id),
+        onSuccess: () => {
+            toaster.create({
+                title: "Rental marked as done",
+                type: "success",
+                closable: true,
+            });
+            invalidateReceipts();
+            setSelected((prev) =>
+                prev ? { ...prev, approvalStatus: "COMPLETED" } : null
+            );
+        },
+        onError: (err: any) => {
+            toaster.create({
+                title:
+                    err?.response?.data?.message ||
+                    "Failed to mark rental as done",
                 type: "error",
                 closable: true,
             });
@@ -225,15 +275,66 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
     const rentalPercentDiff =
         rentalInitialTotal > 0
             ? Math.round(
-                  ((negotiatedPrice - rentalInitialTotal) / rentalInitialTotal) *
-                      100
-              )
+                ((negotiatedPrice - rentalInitialTotal) / rentalInitialTotal) *
+                100
+            )
             : 0;
     const isNegotiatedPriceChanged =
         Boolean(selected) && negotiatedPrice !== Number(selected?.price || 0);
     const isRentalPriceAccepted =
         selected?.approvalStatus === "ACCEPTED" ||
         selected?.approvalStatus === "APPROVED";
+
+    const formatReceiptDate = (raw: any): string => {
+        if (!raw) return "";
+        const val = typeof raw === "object" && "millis" in raw ? raw.millis : raw;
+        const parsed = moment(val);
+        return parsed.isValid() ? parsed.format("ddd, D MMM YYYY") : "";
+    };
+
+    const formatShippingAddress = (addr: any): string => {
+        if (!addr) return "";
+        const parts = [
+            addr?.location?.locationDetails || addr?.location?.address,
+            addr?.landmark,
+            addr?.lga,
+            addr?.state || addr?.location?.state,
+        ].filter(Boolean);
+        return Array.from(new Set(parts)).join(", ");
+    };
+
+    const selectedCounterparty = vendor
+        ? selected?.userID || selected?.createdBy
+        : selected?.vendor || selected?.rental?.creator;
+    const selectedPhone = vendor
+        ? selectedCounterparty?.data?.mobilePhone?.value ||
+        selected?.address?.phone ||
+        ""
+        : selectedCounterparty?.data?.mobilePhone?.value ||
+        selected?.rental?.phone ||
+        "";
+    const selectedStartDate = formatReceiptDate(selected?.startDate);
+    const selectedShippingAddress = formatShippingAddress(selected?.address);
+    const selectedStoredPercentDiff =
+        rentalInitialTotal > 0 && selected
+            ? Math.round(
+                ((Number(selected.price || 0) - rentalInitialTotal) /
+                    rentalInitialTotal) *
+                100
+            )
+            : 0;
+
+    const handleCopyReceiptId = () => {
+        if (!selected?.id) return;
+        navigator.clipboard?.writeText(selected.id);
+        setCopiedId(true);
+        toaster.create({
+            title: "Receipt ID copied",
+            type: "success",
+            closable: true,
+        });
+        setTimeout(() => setCopiedId(false), 1800);
+    };
 
     const statusBadgeColor = (status?: string) => {
         if (status === "ACCEPTED" || status === "COMPLETED") return "green";
@@ -260,12 +361,21 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                 overflowY={"auto"}
                 overflowX={"hidden"}
             >
-                <ProductImageScroller
-                    images={selected?.rental?.images || []}
-                    height={"190px"}
-                    objectFit={"cover"}
+                <Box
+                    w={"full"}
+                    h={"190px"}
+                    flexShrink={0}
                     rounded={"16px"}
-                />
+                    overflow={"hidden"}
+                    bgColor={secondaryBackgroundColor}
+                >
+                    <ProductImageScroller
+                        images={selected?.rental?.images || []}
+                        height={"190px"}
+                        objectFit={"cover"}
+                        rounded={"16px"}
+                    />
+                </Box>
 
                 <Flex justifyContent={"space-between"} alignItems={"center"}>
                     <Text fontSize={"18px"} fontWeight={"700"} color={headerTextColor}>
@@ -291,62 +401,100 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                     gap={"2"}
                     fontSize={"13px"}
                 >
+                    <Flex justifyContent={"space-between"} alignItems={"center"} gap={"2"}>
+                        <Text color={bodyTextColor}>Receipt ID</Text>
+                        <Flex
+                            alignItems={"center"}
+                            gap={"1.5"}
+                            cursor={"pointer"}
+                            onClick={handleCopyReceiptId}
+                            color={headerTextColor}
+                        >
+                            <Text fontWeight={"600"} fontFamily={"mono"} fontSize={"11px"}>
+                                {selected?.id && selected.id.length > 16
+                                    ? `${selected.id.slice(0, 8)}...${selected.id.slice(-5)}`
+                                    : selected?.id || "—"}
+                            </Text>
+                            {copiedId ? (
+                                <FiCheck size={13} color={"#16A34A"} />
+                            ) : (
+                                <FiCopy size={13} color={primaryColor} />
+                            )}
+                        </Flex>
+                    </Flex>
                     <Flex justifyContent={"space-between"}>
                         <Text color={bodyTextColor}>
                             {vendor ? "Customer" : "Vendor"}
                         </Text>
                         <Flex alignItems={"center"} gap={"2"}>
-                            <UserImage
-                                size={"2xs"}
-                                user={
-                                    vendor
-                                        ? selected?.userID || selected?.createdBy
-                                        : selected?.vendor || selected?.rental?.creator
-                                }
-                            />
+                            <UserImage size={"2xs"} user={selectedCounterparty} />
                             <Text fontWeight={"600"} color={headerTextColor}>
-                                {vendor
-                                    ? `${selected?.userID?.firstName || ""} ${selected?.userID?.lastName || ""}`
-                                    : `${selected?.vendor?.firstName || selected?.rental?.creator?.firstName || ""} ${selected?.vendor?.lastName || selected?.rental?.creator?.lastName || ""}`}
+                                {`${selectedCounterparty?.firstName || ""} ${selectedCounterparty?.lastName || ""}`.trim() ||
+                                    selectedCounterparty?.username ||
+                                    (vendor ? "Customer" : "Vendor")}
                             </Text>
                         </Flex>
                     </Flex>
+                    {selectedPhone && (
+                        <Flex justifyContent={"space-between"} gap={"3"}>
+                            <Text color={bodyTextColor}>Phone</Text>
+                            <Text fontWeight={"500"} color={headerTextColor}>
+                                {selectedPhone}
+                            </Text>
+                        </Flex>
+                    )}
+                    {selectedStartDate && (
+                        <Flex justifyContent={"space-between"}>
+                            <Text color={bodyTextColor}>Start Date</Text>
+                            <Text fontWeight={"600"} color={headerTextColor}>
+                                {selectedStartDate}
+                            </Text>
+                        </Flex>
+                    )}
                     <Flex justifyContent={"space-between"}>
                         <Text color={bodyTextColor}>Duration</Text>
                         <Text fontWeight={"600"} color={headerTextColor}>
                             {rentalBilling.frequency}{" "}
                             {rentalBilling.isHourly ? "hr(s)" : "day(s)"}
+                            {rentalBilling.quantity > 1
+                                ? ` · Qty ${rentalBilling.quantity}`
+                                : ""}
                         </Text>
                     </Flex>
-                    {rentalBilling.quantity > 1 && (
-                        <Flex justifyContent={"space-between"}>
-                            <Text color={bodyTextColor}>Quantity</Text>
-                            <Text fontWeight={"600"} color={headerTextColor}>
-                                {rentalBilling.quantity}
+                    <Flex justifyContent={"space-between"} alignItems={"center"}>
+                        <Text color={bodyTextColor}>Agreed Price</Text>
+                        <Flex alignItems={"center"} gap={"2"}>
+                            {rentalInitialTotal > 0 && selectedStoredPercentDiff !== 0 && (
+                                <Text
+                                    fontSize={"12px"}
+                                    color={bodyTextColor}
+                                    textDecoration={"line-through"}
+                                >
+                                    {formatNumber(rentalInitialTotal)}
+                                </Text>
+                            )}
+                            <Text fontWeight={"800"} color={primaryColor} fontSize={"16px"}>
+                                {formatNumber(selected?.price || 0)}
+                            </Text>
+                        </Flex>
+                    </Flex>
+                    {selectedShippingAddress && (
+                        <Flex
+                            flexDir={"column"}
+                            gap={"1"}
+                            mt={"1"}
+                            pt={"2"}
+                            borderTopWidth={"1px"}
+                            borderColor={borderColor}
+                        >
+                            <Text fontSize={"11px"} fontWeight={"600"} color={bodyTextColor}>
+                                Shipped To
+                            </Text>
+                            <Text fontSize={"12px"} fontWeight={"500"} color={headerTextColor} lineHeight={"1.5"}>
+                                {selectedShippingAddress}
                             </Text>
                         </Flex>
                     )}
-                    <Flex justifyContent={"space-between"}>
-                        <Text color={bodyTextColor}>Rental Rate</Text>
-                        <Flex gap={"2"} flexWrap={"wrap"} justifyContent={"flex-end"}>
-                            {rentalBilling.unitRate > 0 ? (
-                                <Text fontWeight={"700"} color={headerTextColor}>
-                                    {formatNumber(rentalBilling.unitRate)} /{" "}
-                                    {rentalBilling.isHourly ? "hr" : "day"}
-                                </Text>
-                            ) : (
-                                <Text fontWeight={"700"} color={headerTextColor}>
-                                    {formatNumber(selected?.price || 0)}
-                                </Text>
-                            )}
-                        </Flex>
-                    </Flex>
-                    <Flex justifyContent={"space-between"}>
-                        <Text color={bodyTextColor}>Agreed Price</Text>
-                        <Text fontWeight={"800"} color={primaryColor} fontSize={"16px"}>
-                            {formatNumber(selected?.price || 0)}
-                        </Text>
-                    </Flex>
                 </Flex>
 
                 {/* Price Negotiation (+/- 5%) */}
@@ -539,7 +687,7 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                             preservePending:
                                                 !selected?.approvalStatus ||
                                                 selected?.approvalStatus ===
-                                                    "PENDING",
+                                                "PENDING",
                                         });
                                     }
                                 }}
@@ -549,45 +697,113 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
 
                 {/* Actions */}
                 <Box pt={"2"} mt={"auto"} w={"full"}>
-                    {vendor && selected?.approvalStatus === "PENDING" && (
-                        <Grid templateColumns={"repeat(2, minmax(0, 1fr))"} gap={"3"} w={"full"}>
+                    {vendor &&
+                        selected?.approvalStatus === "PENDING" &&
+                        !selected?.hasPaid && (
+                            <Grid templateColumns={"repeat(2, minmax(0, 1fr))"} gap={"3"} w={"full"}>
+                                <CustomButton
+                                    text={"Decline"}
+                                    width={"full"}
+                                    minW={"0"}
+                                    backgroundColor={"transparent"}
+                                    color={"#DC2626"}
+                                    borderWidth={"1px"}
+                                    borderColor={"#FECACA"}
+                                    borderRadius={"full"}
+                                    height={"44px"}
+                                    fontSize={"13px"}
+                                    isLoading={
+                                        updateStatus.isPending &&
+                                        updateStatus.variables?.status === "CANCELLED"
+                                    }
+                                    disable={
+                                        updateStatus.isPending &&
+                                        updateStatus.variables?.status === "ACCEPTED"
+                                    }
+                                    onClick={() =>
+                                        updateStatus.mutate({
+                                            id: selected.id,
+                                            status: "CANCELLED",
+                                        })
+                                    }
+                                />
+                                <CustomButton
+                                    text={"Accept Request"}
+                                    width={"full"}
+                                    minW={"0"}
+                                    backgroundColor={"#5D70F9"}
+                                    color={"white"}
+                                    borderRadius={"full"}
+                                    height={"44px"}
+                                    fontSize={"13px"}
+                                    isLoading={
+                                        updateStatus.isPending &&
+                                        updateStatus.variables?.status === "ACCEPTED"
+                                    }
+                                    disable={
+                                        updateStatus.isPending &&
+                                        updateStatus.variables?.status === "CANCELLED"
+                                    }
+                                    onClick={() =>
+                                        updateStatus.mutate({
+                                            id: selected.id,
+                                            status: "ACCEPTED",
+                                        })
+                                    }
+                                />
+                            </Grid>
+                        )}
+
+                    {vendor &&
+                        selected?.hasPaid &&
+                        selected?.approvalStatus !== "COMPLETED" && (
                             <CustomButton
-                                text={"Decline"}
+                                text={"Mark as Done"}
                                 width={"full"}
-                                minW={"0"}
-                                backgroundColor={"transparent"}
-                                color={"#DC2626"}
-                                borderWidth={"1px"}
-                                borderColor={"#FECACA"}
-                                borderRadius={"full"}
-                                height={"44px"}
-                                fontSize={"13px"}
-                                isLoading={updateStatus.isPending}
-                                onClick={() =>
-                                    updateStatus.mutate({
-                                        id: selected.id,
-                                        status: "CANCELLED",
-                                    })
-                                }
-                            />
-                            <CustomButton
-                                text={"Accept Request"}
-                                width={"full"}
-                                minW={"0"}
-                                backgroundColor={"#5D70F9"}
+                                backgroundColor={"#10B981"}
                                 color={"white"}
                                 borderRadius={"full"}
                                 height={"44px"}
                                 fontSize={"13px"}
-                                isLoading={updateStatus.isPending}
+                                isLoading={markAsDone.isPending}
+                                onClick={() => markAsDone.mutate(selected.id)}
+                            />
+                        )}
+
+                    {!vendor &&
+                        selected?.hasPaid &&
+                        !selected?.hasReceived && (
+                            <CustomButton
+                                text={"Mark as Received"}
+                                width={"full"}
+                                backgroundColor={"#10B981"}
+                                color={"white"}
+                                borderRadius={"full"}
+                                height={"44px"}
+                                fontSize={"13px"}
+                                isLoading={markAsReceived.isPending}
                                 onClick={() =>
-                                    updateStatus.mutate({
-                                        id: selected.id,
-                                        status: "ACCEPTED",
-                                    })
+                                    markAsReceived.mutate(selected.id)
                                 }
                             />
-                        </Grid>
+                        )}
+
+                    {!vendor && selected?.hasPaid && selected?.hasReceived && (
+                        <Flex
+                            w={"full"}
+                            h={"42px"}
+                            rounded={"full"}
+                            bgColor={"#DCFCE7"}
+                            color={"#15803D"}
+                            alignItems={"center"}
+                            justifyContent={"center"}
+                            fontSize={"13px"}
+                            fontWeight={"600"}
+                            gap={"1.5"}
+                        >
+                            <FiCheck size={15} />
+                            <Text>Rental Received</Text>
+                        </Flex>
                     )}
 
                     {!vendor &&
@@ -636,25 +852,25 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                     {!vendor &&
                         selected?.approvalStatus === "PENDING" &&
                         !selected?.hasPaid && (
-                        <CustomButton
-                            text={"Cancel Request"}
-                            width={"full"}
-                            backgroundColor={"transparent"}
-                            color={"#DC2626"}
-                            borderWidth={"1px"}
-                            borderColor={"#FECACA"}
-                            borderRadius={"full"}
-                            height={"44px"}
-                            fontSize={"13px"}
-                            isLoading={updateStatus.isPending}
-                            onClick={() =>
-                                updateStatus.mutate({
-                                    id: selected.id,
-                                    status: "CANCELLED",
-                                })
-                            }
-                        />
-                    )}
+                            <CustomButton
+                                text={"Cancel Request"}
+                                width={"full"}
+                                backgroundColor={"transparent"}
+                                color={"#DC2626"}
+                                borderWidth={"1px"}
+                                borderColor={"#FECACA"}
+                                borderRadius={"full"}
+                                height={"44px"}
+                                fontSize={"13px"}
+                                isLoading={updateStatus.isPending}
+                                onClick={() =>
+                                    updateStatus.mutate({
+                                        id: selected.id,
+                                        status: "CANCELLED",
+                                    })
+                                }
+                            />
+                        )}
                 </Box>
             </Flex>
         ) : null,

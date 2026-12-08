@@ -242,6 +242,8 @@ export const API_ENDPOINTS = {
         CATEGORIES: "/rental/categories",
         CREATE: "/rental/create",
         DELETE: (id: string) => `/rental/delete/${encodeURIComponent(id)}`,
+        MARK_AS_DONE: (id: string) =>
+            `/rental/markAsDone/${encodeURIComponent(id)}`,
         SEARCH: "/rental/search",
         UPDATE: (id: string) => `/rental/update/${encodeURIComponent(id)}`,
     },

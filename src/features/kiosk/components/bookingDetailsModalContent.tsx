@@ -32,7 +32,8 @@ export interface BookingDetailsModalContentProps {
     onCancel: () => void;
     onDelete: () => void;
     isUpdatingPrice: boolean;
-    isResponding: boolean;
+    isAccepting: boolean;
+    isDeclining: boolean;
     isPaying: boolean;
     isMarkingDone: boolean;
     isCancelling: boolean;
@@ -103,7 +104,8 @@ export function BookingDetailsModalContent({
     onCancel,
     onDelete,
     isUpdatingPrice,
-    isResponding,
+    isAccepting,
+    isDeclining,
     isPaying,
     isMarkingDone,
     isCancelling,
@@ -155,6 +157,17 @@ export function BookingDetailsModalContent({
     const isNegotiationLocked =
         (status === "APPROVED" || status === "ACCEPTED") && !booking.hasPaid;
     const showNegotiationBlock = canEditPrice || isNegotiationLocked;
+    const isFinished =
+        status === "COMPLETED" ||
+        status === "COMPLETED_WITH_ISSUE" ||
+        status === "CANCELLED" ||
+        status === "REJECTED" ||
+        Boolean(booking.isCompleted);
+    const canMarkDone =
+        !isFinished &&
+        (Boolean(booking.hasPaid) ||
+            status === "IN_PROGRESS" ||
+            status === "AWAITING_CONFIRMATION");
 
     const handleCopyId = () => {
         if (!booking.id) return;
@@ -581,7 +594,7 @@ export function BookingDetailsModalContent({
 
             {/* Bottom Action Footer (CSS Grid prevents horizontal overflow) */}
             <Box pt={"2"} mt={"auto"} w={"full"}>
-                {vendor && status === "PENDING" && (
+                {vendor && status === "PENDING" && !booking.hasPaid && (
                     <Grid templateColumns={"repeat(2, minmax(0, 1fr))"} gap={"3"} w={"full"}>
                         <CustomButton
                             text={"Decline"}
@@ -594,7 +607,8 @@ export function BookingDetailsModalContent({
                             borderRadius={"full"}
                             height={"44px"}
                             fontSize={"13px"}
-                            isLoading={isResponding}
+                            isLoading={isDeclining}
+                            disable={isAccepting}
                             onClick={() => onAcceptOrDecline(false)}
                         />
                         <CustomButton
@@ -606,7 +620,8 @@ export function BookingDetailsModalContent({
                             borderRadius={"full"}
                             height={"44px"}
                             fontSize={"13px"}
-                            isLoading={isResponding}
+                            isLoading={isAccepting}
+                            disable={isDeclining}
                             onClick={() => onAcceptOrDecline(true)}
                         />
                     </Grid>
@@ -628,6 +643,7 @@ export function BookingDetailsModalContent({
                                 height={"44px"}
                                 fontSize={"13px"}
                                 isLoading={isCancelling}
+                                disable={isPaying}
                                 onClick={onCancel}
                             />
                             <CustomButton
@@ -640,6 +656,7 @@ export function BookingDetailsModalContent({
                                 height={"44px"}
                                 fontSize={"13px"}
                                 isLoading={isPaying}
+                                disable={isCancelling}
                                 onClick={onPay}
                             />
                         </Grid>
@@ -661,10 +678,24 @@ export function BookingDetailsModalContent({
                     />
                 )}
 
-                {(status === "IN_PROGRESS" || status === "AWAITING_CONFIRMATION") &&
-                    (booking.hasPaid ? (
+                {canMarkDone &&
+                    (vendor && status === "AWAITING_CONFIRMATION" ? (
+                        <Flex
+                            w={"full"}
+                            h={"42px"}
+                            rounded={"full"}
+                            bgColor={"#EEF2FF"}
+                            color={"#5D70F9"}
+                            alignItems={"center"}
+                            justifyContent={"center"}
+                            fontSize={"13px"}
+                            fontWeight={"600"}
+                        >
+                            Waiting for client to mark as done
+                        </Flex>
+                    ) : booking.hasPaid ? (
                         <CustomButton
-                            text={vendor ? "Mark Completed" : "Confirm Completion"}
+                            text={vendor ? "Mark as Done" : "Mark as Done"}
                             width={"full"}
                             backgroundColor={"#10B981"}
                             color={"white"}
@@ -688,10 +719,11 @@ export function BookingDetailsModalContent({
                                 height={"44px"}
                                 fontSize={"13px"}
                                 isLoading={isCancelling}
+                                disable={isMarkingDone}
                                 onClick={onCancel}
                             />
                             <CustomButton
-                                text={vendor ? "Mark Completed" : "Confirm Completion"}
+                                text={"Mark as Done"}
                                 width={"full"}
                                 minW={"0"}
                                 backgroundColor={"#10B981"}
@@ -700,6 +732,7 @@ export function BookingDetailsModalContent({
                                 height={"44px"}
                                 fontSize={"13px"}
                                 isLoading={isMarkingDone}
+                                disable={isCancelling}
                                 onClick={onMarkDone}
                             />
                         </Grid>
