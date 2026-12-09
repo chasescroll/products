@@ -1261,9 +1261,10 @@ export default function GetReceipt({ vendor = false }: { vendor?: boolean }) {
                                             )
                                             : "Rental"
                                     }
-                                    dateLabel={moment(
-                                        item?.startDate || item?.createdDate
-                                    ).format("ddd, D MMM YYYY")}
+                                    dateLabel={
+                                        formatReceiptDate(item?.startDate) ||
+                                        formatReceiptDate(item?.createdDate)
+                                    }
                                     title={capitalizeFLetter(
                                         item?.rental?.name || "Rental"
                                     )}
