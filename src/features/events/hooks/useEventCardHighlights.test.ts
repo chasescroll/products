@@ -73,4 +73,28 @@ describe("useEventCardHighlights", () => {
         expect(result.current.hasCarousel).toBe(false);
         expect(result.current.currentHighlight?.kind).toBe("pr");
     });
+
+    it("does not show PR highlight when affiliate has no percentage", async () => {
+        server.use(
+            http.get(`${BASE_URLS.API}/pinned-fundraisers/has-pinned/:eventId`, () =>
+                HttpResponse.json(false)
+            ),
+            http.get(`${BASE_URLS.API}/pin-item/hasPinnedItems/:eventId`, () =>
+                HttpResponse.json(false)
+            )
+        );
+
+        const eventWithoutPrPercent = {
+            ...baseEvent,
+            prStatus: "ACTIVE",
+            affiliates: [{ affiliateType: "pr", percent: 0 }],
+        } as unknown as IEventType;
+
+        const { result } = renderHookWithProviders(() =>
+            useEventCardHighlights(eventWithoutPrPercent)
+        );
+
+        await waitFor(() => expect(result.current.highlights).toEqual([]));
+        expect(result.current.currentHighlight).toBeNull();
+    });
 });
