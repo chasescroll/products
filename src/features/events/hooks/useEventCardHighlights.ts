@@ -70,15 +70,11 @@ export function useEventCardHighlights(event: IEventType, disabled = false) {
     const hasPr = useMemo(() => {
         if (disabled) return false;
         const affiliates = event?.affiliates;
-        if (Array.isArray(affiliates) && affiliates.length > 0 && affiliates[0].percent) {
-            return affiliates.some(
-                (a) =>
-                    Number(a?.percent) > 0 ||
-                    a?.affiliateType?.toLowerCase() === "pr"
-            );
+        if (!Array.isArray(affiliates) || affiliates.length === 0) {
+            return false;
         }
-        return Boolean(event?.prStatus && event.prStatus !== "NONE");
-    }, [event?.affiliates, event?.prStatus, disabled]);
+        return affiliates.some((a) => Number(a?.percent) > 0);
+    }, [event?.affiliates, disabled]);
 
     const highlights = useMemo<EventHighlightItem[]>(() => {
         const list: EventHighlightItem[] = [];
