@@ -120,6 +120,10 @@ export const API_ENDPOINTS = {
         CREATE_DRAFT: "/events/create-draft",
         CREATE_FROM_DRAFT: "/events/create-event-from-draft",
         CREATE_TICKET: "/events/create-ticket",
+        DELETE_DRAFT: (draftId: string) =>
+            `/events/delete-draft/${encodeURIComponent(draftId)}`,
+        DELETE_EVENT: (eventId: string) =>
+            `/events/delete-event/${encodeURIComponent(eventId)}`,
         DRAFTS: "/events/drafts",
         JOINED: (userId?: string) =>
             userId

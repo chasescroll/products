@@ -243,8 +243,26 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
         );
     };
 
-    const getStatus = (b: IBooking) =>
-        b?.bookingStatus || (b?.isCompleted ? "COMPLETED" : b?.status) || "PENDING";
+    const getBookingDateValue = (b: IBooking) => {
+        const raw = b?.startDate ?? b?.date ?? b?.createdDate;
+        return raw && typeof raw === "object" && "millis" in raw
+            ? raw.millis
+            : raw;
+    };
+
+    const getStatus = (b: IBooking) => {
+        const raw =
+            b?.bookingStatus ||
+            (b?.isCompleted ? "COMPLETED" : b?.status) ||
+            "PENDING";
+        if (
+            b?.hasPaid &&
+            (raw === "APPROVED" || raw === "ACCEPTED" || raw === "PENDING")
+        ) {
+            return "IN_PROGRESS";
+        }
+        return raw;
+    };
 
     const openBooking = (b: IBooking) => {
         setSelected(b);
@@ -534,7 +552,7 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
                                             : "Service"
                                     }
                                     dateLabel={moment(
-                                        booking.date || booking.createdDate
+                                        getBookingDateValue(booking)
                                     ).format("ddd, D MMM YYYY")}
                                     title={capitalizeFLetter(svc?.name || "Service")}
                                     metaText={metaText}

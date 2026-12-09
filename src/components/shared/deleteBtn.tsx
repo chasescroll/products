@@ -3,11 +3,11 @@ import { Flex, Image, Text } from '@chakra-ui/react';
 import { AxiosError, AxiosResponse } from 'axios';
 import { usePathname } from 'next/navigation';
 import React, { useState } from 'react'
-import { IoClose } from 'react-icons/io5';
+import { FiTrash2 } from 'react-icons/fi';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useDetails } from '@/store/useUserDetails';
 import { useModal } from '@/store/useRootModalStore';
 import httpService from '@/lib/httpService';
+import { API_ENDPOINTS } from '@/constants/urls';
 import { capitalizeFLetter } from '@/utils/capitalLetter';
 import CustomButton from './customButton';
 import useCustomTheme from '@/hooks/useTheme';
@@ -23,7 +23,8 @@ interface Props {
     isProduct?: boolean,
     isRental?: boolean,
     isServices?: boolean,
-    name: string
+    name: string,
+    inline?: boolean,
 }
 
 function DeleteBtn(props: Props) {
@@ -36,7 +37,8 @@ function DeleteBtn(props: Props) {
         draft,
         isEvent,
         name,
-        donation
+        donation,
+        inline = false,
     } = props
 
     const pathname = usePathname()
@@ -49,26 +51,40 @@ function DeleteBtn(props: Props) {
 
     // detete event
     const deleteEvent = useMutation({
-        mutationFn: () => httpService.delete((draft ? `/events/delete-draft/${id}` : donation ? `/fund-raiser/${id}?id=${id}` : isEvent ? `/events/delete-event/${id}` : isServices ? `/business-service/delete/${id}` : isRental ? `/rental/delete/${id}` : isProduct ? `/products/${id}` : "")),
+        mutationFn: () =>
+            httpService.delete(
+                draft
+                    ? API_ENDPOINTS.EVENTS.DELETE_DRAFT(id)
+                    : donation
+                      ? `/fund-raiser/${id}?id=${id}`
+                      : isEvent
+                        ? API_ENDPOINTS.EVENTS.DELETE_EVENT(id)
+                        : isServices
+                          ? API_ENDPOINTS.BUSINESS_SERVICE.DELETE(id)
+                          : isRental
+                            ? API_ENDPOINTS.RENTALS.DELETE(id)
+                            : isProduct
+                              ? API_ENDPOINTS.PRODUCTS.DELETE(id)
+                              : ""
+            ),
         onError: (error: AxiosError<any, any>) => {
-            // toast({
-            //     title: 'Error',
-            //     description: error?.response?.data?.message,
-            //     status: 'error',
-            //     isClosable: true,
-            //     duration: 5000,
-            //     position: 'top-right',
-            // });
+            toaster.create({
+                title:
+                    error?.response?.data?.message ||
+                    "Failed to delete. Please try again.",
+                type: "error",
+                closable: true,
+            });
         },
         onSuccess: (data: AxiosResponse<any>) => {
-
-            // queryClient.invalidateQueries({ queryKey: ["myevent"] })
-            // queryClient.invalidateQueries({ queryKey: ["mydonationlist"] })
-            // queryClient.invalidateQueries({ queryKey: ["draftevent"] })
-
-            // queryClient.invalidateQueries({ queryKey: ["myevent"], exact: false })
-            // queryClient.invalidateQueries({ queryKey: ["mydonationlist"], exact: false })
-            queryClient.invalidateQueries({ queryKey: ["draftevent"], exact: false }) 
+            queryClient.invalidateQueries({ queryKey: ["draftevent"], exact: false })
+            queryClient.invalidateQueries({ queryKey: ["myevent"], exact: false })
+            queryClient.invalidateQueries({ queryKey: ["my-kiosk-products"], exact: false })
+            queryClient.invalidateQueries({ queryKey: ["all-kiosk-products"], exact: false })
+            queryClient.invalidateQueries({ queryKey: ["my-kiosk-rentals"], exact: false })
+            queryClient.invalidateQueries({ queryKey: ["all-kiosk-rentals"], exact: false })
+            queryClient.invalidateQueries({ queryKey: ["my-kiosk-services"], exact: false })
+            queryClient.invalidateQueries({ queryKey: ["all-kiosk-services"], exact: false })
 
             bus.emit("REFRESH", "draftevent")
             bus.emit("REFRESH", "mydonationlist")
@@ -157,12 +173,43 @@ function DeleteBtn(props: Props) {
         ),
     })
 
-    return (
-        <>
-            <Flex w={"6"} h={"6"} onClick={openHandler} justifyContent={"center"} alignItems={"center"} pos={"absolute"} top={"-14px"} right={"-8px"} zIndex={"50"} bg={"#F2A09B66"} color={"#F50A0A"} rounded={"full"} >
-                <IoClose size={"14px"} />
-            </Flex>
-        </>
+    return inline ? (
+        <Flex
+            as={"button"}
+            aria-label={"Delete"}
+            w={"24px"}
+            h={"24px"}
+            onClick={openHandler}
+            justifyContent={"center"}
+            alignItems={"center"}
+            color={"#FCA5A5"}
+            rounded={"full"}
+            cursor={"pointer"}
+            transition={"color 0.15s ease"}
+            _hover={{ color: "#EF4444" }}
+        >
+            <FiTrash2 size={"14px"} />
+        </Flex>
+    ) : (
+        <Flex
+            as={"button"}
+            aria-label={"Delete"}
+            w={"6"}
+            h={"6"}
+            onClick={openHandler}
+            justifyContent={"center"}
+            alignItems={"center"}
+            pos={"absolute"}
+            top={"-14px"}
+            right={"-8px"}
+            zIndex={"50"}
+            bg={"#F2A09B66"}
+            color={"#F50A0A"}
+            rounded={"full"}
+            cursor={"pointer"}
+        >
+            <FiTrash2 size={"13px"} />
+        </Flex>
     )
 }
 

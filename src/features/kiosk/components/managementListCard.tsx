@@ -7,6 +7,7 @@ import { assetUrl } from "@/constants/urls";
 import { formatNumber } from "@/utils/numberFormat";
 import { UserImage } from "@/components/shared";
 import { IUser } from "@/types/user";
+import { textLimit } from "@/utils/textlimit";
 
 export type StatusTone = "amber" | "blue" | "green" | "red" | "gray";
 
@@ -133,7 +134,7 @@ export function ManagementListCard({
                     fontSize={"11px"}
                     fontWeight={"600"}
                 >
-                    {categoryTag}
+                    {textLimit(categoryTag.replaceAll("_", " "), 20)}
                 </Box>
             </Box>
 
