@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Flex, Grid, Spinner } from "@chakra-ui/react";
+import { Box, Flex, Grid, Spinner, Text } from "@chakra-ui/react";
 import useCustomTheme from "@/hooks/useTheme";
 import {
     CustomButton,
@@ -15,6 +15,15 @@ import { useServiceForm } from "../hooks/useServiceForm";
 
 export interface ServiceFormProps {
     editId?: string | null;
+}
+
+function FieldError({ message }: { message?: string }) {
+    if (!message) return null;
+    return (
+        <Text fontSize={"12px"} fontWeight={"500"} color={"#DC2626"} mt={"1.5"}>
+            {message}
+        </Text>
+    );
 }
 
 export function ServiceForm({ editId }: ServiceFormProps) {
@@ -46,6 +55,8 @@ export function ServiceForm({ editId }: ServiceFormProps) {
         setLocation,
         hasFixedPrice,
         setHasFixedPrice,
+        errors,
+        clearFieldError,
         categoryOptions,
         loadingEdit,
         isSubmitting,
@@ -68,35 +79,62 @@ export function ServiceForm({ editId }: ServiceFormProps) {
             onBack={handleBack}
         >
             <Flex flexDir={"column"} gap={"5"}>
-                <ProductImagePicker
-                    files={image}
-                    onFilesChange={updateImage}
-                    existingImages={existingImages}
-                    onExistingImagesChange={setExistingImages}
-                />
+                <Box data-field={"images"}>
+                    <ProductImagePicker
+                        files={image}
+                        onFilesChange={(files) => {
+                            updateImage(files);
+                            if (files.length > 0) clearFieldError("images");
+                        }}
+                        existingImages={existingImages}
+                        onExistingImagesChange={(imgs) => {
+                            setExistingImages(imgs);
+                            if (imgs.length > 0) clearFieldError("images");
+                        }}
+                    />
+                    <FieldError message={errors.images} />
+                </Box>
 
-                <CustomInput
-                    label={"Service / Business Name *"}
-                    value={name}
-                    onValueChange={setName}
-                    placeholder={"e.g. Studio Luxe Event Photography"}
-                />
+                <Box data-field={"name"}>
+                    <CustomInput
+                        label={"Service / Business Name *"}
+                        value={name}
+                        onValueChange={(val) => {
+                            setName(val);
+                            clearFieldError("name");
+                        }}
+                        placeholder={"e.g. Studio Luxe Event Photography"}
+                    />
+                    <FieldError message={errors.name} />
+                </Box>
 
                 <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
-                    <CustomSelect
-                        label={"Category *"}
-                        value={category}
-                        onChange={setCategory}
-                        options={categoryOptions}
-                        placeholder={"Select category"}
-                    />
-                    <CustomInput
-                        label={"Starting Price (NGN) *"}
-                        type={"number"}
-                        value={price}
-                        onValueChange={setPrice}
-                        placeholder={"0"}
-                    />
+                    <Box data-field={"category"}>
+                        <CustomSelect
+                            label={"Category *"}
+                            value={category}
+                            onChange={(val) => {
+                                setCategory(val);
+                                clearFieldError("category");
+                            }}
+                            options={categoryOptions}
+                            placeholder={"Select category"}
+                        />
+                        <FieldError message={errors.category} />
+                    </Box>
+                    <Box data-field={"price"}>
+                        <CustomInput
+                            label={"Starting Price (NGN) *"}
+                            type={"number"}
+                            value={price}
+                            onValueChange={(val) => {
+                                setPrice(val);
+                                clearFieldError("price");
+                            }}
+                            placeholder={"0"}
+                        />
+                        <FieldError message={errors.price} />
+                    </Box>
                 </Grid>
 
                 <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
@@ -108,32 +146,53 @@ export function ServiceForm({ editId }: ServiceFormProps) {
                     <CustomSwitch
                         label={"Online Service"}
                         checked={isOnline}
-                        setChecked={setIsOnline}
+                        setChecked={(checked) => {
+                            setIsOnline(checked);
+                            if (checked) clearFieldError("location");
+                        }}
                     />
                 </Grid>
 
-                <CustomInput
-                    label={"Discount (%)"}
-                    type={"number"}
-                    value={discount}
-                    onValueChange={setDiscount}
-                    placeholder={"0"}
-                />
+                <Box data-field={"discount"}>
+                    <CustomInput
+                        label={"Discount (%)"}
+                        type={"number"}
+                        value={discount}
+                        onValueChange={(val) => {
+                            setDiscount(val);
+                            clearFieldError("discount");
+                        }}
+                        placeholder={"0"}
+                    />
+                    <FieldError message={errors.discount} />
+                </Box>
 
                 <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
-                    <CustomInput
-                        label={"Phone"}
-                        value={phone}
-                        onValueChange={setPhone}
-                        placeholder={"080..."}
-                    />
-                    <CustomInput
-                        label={"Email"}
-                        type={"email"}
-                        value={email}
-                        onValueChange={setEmail}
-                        placeholder={"business@example.com"}
-                    />
+                    <Box data-field={"phone"}>
+                        <CustomInput
+                            label={"Phone"}
+                            value={phone}
+                            onValueChange={(val) => {
+                                setPhone(val);
+                                clearFieldError("phone");
+                            }}
+                            placeholder={"080..."}
+                        />
+                        <FieldError message={errors.phone} />
+                    </Box>
+                    <Box data-field={"email"}>
+                        <CustomInput
+                            label={"Email"}
+                            type={"email"}
+                            value={email}
+                            onValueChange={(val) => {
+                                setEmail(val);
+                                clearFieldError("email");
+                            }}
+                            placeholder={"business@example.com"}
+                        />
+                        <FieldError message={errors.email} />
+                    </Box>
                 </Grid>
 
                 <CustomInput
@@ -143,19 +202,31 @@ export function ServiceForm({ editId }: ServiceFormProps) {
                     placeholder={"your-website.com"}
                 />
 
-                <MapLocationPicker
-                    label={isOnline ? "Service Location" : "Service Location *"}
-                    value={location}
-                    onChange={setLocation}
-                />
+                <Box data-field={"location"}>
+                    <MapLocationPicker
+                        label={isOnline ? "Service Location" : "Service Location *"}
+                        value={location}
+                        onChange={(loc) => {
+                            setLocation(loc);
+                            clearFieldError("location");
+                        }}
+                    />
+                    <FieldError message={errors.location} />
+                </Box>
 
-                <CustomInput
-                    textarea
-                    label={"Service Description"}
-                    value={description}
-                    onValueChange={setDescription}
-                    placeholder={"Describe your packages, experience, and hours..."}
-                />
+                <Box data-field={"description"}>
+                    <CustomInput
+                        textarea
+                        label={"Service Description *"}
+                        value={description}
+                        onValueChange={(val) => {
+                            setDescription(val);
+                            clearFieldError("description");
+                        }}
+                        placeholder={"Describe your packages, experience, and hours..."}
+                    />
+                    <FieldError message={errors.description} />
+                </Box>
 
                 <CustomButton
                     text={editId ? "Update Service" : "Publish Service"}

@@ -19,6 +19,39 @@ export const RENTAL_FREQUENCY_OPTIONS = [
     { value: "BOTH", label: "Both (Hourly & Daily)" },
 ];
 
+export type RentalFormField =
+    | "images"
+    | "name"
+    | "category"
+    | "frequency"
+    | "dailyPrice"
+    | "hourlyPrice"
+    | "maximiumNumberOfDays"
+    | "quantity"
+    | "location"
+    | "phone"
+    | "email"
+    | "description";
+
+export type RentalFormErrors = Partial<Record<RentalFormField, string>>;
+
+const FIELD_ORDER: RentalFormField[] = [
+    "images",
+    "name",
+    "category",
+    "frequency",
+    "dailyPrice",
+    "hourlyPrice",
+    "maximiumNumberOfDays",
+    "quantity",
+    "location",
+    "phone",
+    "email",
+    "description",
+];
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function useRentalForm(editId?: string | null) {
     const router = useRouter();
     const queryClient = useQueryClient();
@@ -38,6 +71,21 @@ export function useRentalForm(editId?: string | null) {
     const [isNegotiable, setIsNegotiable] = useState(false);
     const [dailyPrice, setDailyPrice] = useState("");
     const [hourlyPrice, setHourlyPrice] = useState("");
+    const [errors, setErrors] = useState<RentalFormErrors>({});
+
+    const clearFieldError = (...fields: RentalFormField[]) => {
+        setErrors((prev) => {
+            let changed = false;
+            const next = { ...prev };
+            for (const f of fields) {
+                if (next[f]) {
+                    delete next[f];
+                    changed = true;
+                }
+            }
+            return changed ? next : prev;
+        });
+    };
 
     const { data: rawCategories } = useQuery({
         queryKey: kioskQueryKeys.rentalCategories(),
@@ -99,9 +147,16 @@ export function useRentalForm(editId?: string | null) {
         );
         setPhone(existingRental.phone || "");
         setEmail(existingRental.email || "");
-        setDailyPrice(existingRental.dailyPrice ? String(existingRental.dailyPrice) : "");
-        setHourlyPrice(existingRental.hourlyPrice ? String(existingRental.hourlyPrice) : "");
+        const resolvedDaily =
+            existingRental.dailyPrice ||
+            (existingRental.frequency !== "HOURLY" ? existingRental.price : 0);
+        const resolvedHourly =
+            existingRental.hourlyPrice ||
+            (existingRental.frequency === "HOURLY" ? existingRental.price : 0);
+        setDailyPrice(resolvedDaily ? String(resolvedDaily) : "");
+        setHourlyPrice(resolvedHourly ? String(resolvedHourly) : "");
         setIsNegotiable(Boolean(existingRental.isNegotiable));
+        setErrors({});
         updateImage([]);
         updateImagePreview(existingRental.images || []);
     }, [editId, existingRental, resetProductStore, updateRental, updateImage, updateImagePreview]);
@@ -157,17 +212,83 @@ export function useRentalForm(editId?: string | null) {
                 ...loc,
             },
         });
+        clearFieldError("location");
+    };
+
+    const validateForm = (): RentalFormErrors => {
+        const nextErrors: RentalFormErrors = {};
+        const freq = rentaldata.frequency || "DAILY";
+
+        if (image.length === 0 && (rentaldata.images || []).length === 0) {
+            nextErrors.images = "Please upload at least one image";
+        }
+        if (!rentaldata.name.trim()) {
+            nextErrors.name = "Rental name is required";
+        }
+        if (!rentaldata.category) {
+            nextErrors.category = "Please select a category";
+        }
+        if (!freq) {
+            nextErrors.frequency = "Please select a billing frequency";
+        }
+        if (
+            (freq === "DAILY" || freq === "BOTH") &&
+            !(Number(dailyPrice) > 0)
+        ) {
+            nextErrors.dailyPrice = "Daily price must be greater than 0";
+        }
+        if (
+            (freq === "HOURLY" || freq === "BOTH") &&
+            !(Number(hourlyPrice) > 0)
+        ) {
+            nextErrors.hourlyPrice = "Hourly price must be greater than 0";
+        }
+        if (
+            rentaldata.maximiumNumberOfDays === "" ||
+            rentaldata.maximiumNumberOfDays === null ||
+            rentaldata.maximiumNumberOfDays === undefined
+        ) {
+            nextErrors.maximiumNumberOfDays = "Max rental days is required";
+        } else if (Number(rentaldata.maximiumNumberOfDays) < 1) {
+            nextErrors.maximiumNumberOfDays =
+                "Max rental days must be at least 1";
+        }
+        if (quantity !== "" && Number(quantity) < 1) {
+            nextErrors.quantity = "Quantity must be at least 1";
+        }
+        const loc = rentaldata.location || {};
+        if (!loc.locationDetails?.trim() && !loc.state?.trim()) {
+            nextErrors.location = "Please select a rental location";
+        }
+        if (email.trim() && !EMAIL_REGEX.test(email.trim())) {
+            nextErrors.email = "Please enter a valid email address";
+        }
+        if (!rentaldata.description.trim()) {
+            nextErrors.description = "Please enter a description";
+        }
+
+        return nextErrors;
+    };
+
+    const scrollToFirstError = (nextErrors: RentalFormErrors) => {
+        if (typeof document === "undefined") return;
+        const firstField = FIELD_ORDER.find((field) => Boolean(nextErrors[field]));
+        if (!firstField) return;
+        const el = document.querySelector(`[data-field="${firstField}"]`);
+        if (el && typeof el.scrollIntoView === "function") {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
     };
 
     const handleSubmit = async () => {
-        if (!rentaldata.name.trim() || !rentaldata.price || !rentaldata.category) {
-            toaster.create({
-                title: "Name, price, and category are required",
-                type: "warning",
-                closable: true,
-            });
+        const nextErrors = validateForm();
+        if (Object.keys(nextErrors).length > 0) {
+            setErrors(nextErrors);
+            scrollToFirstError(nextErrors);
             return;
         }
+        setErrors({});
+
         const userId =
             storeUserId ||
             (typeof window !== "undefined" ? localStorage.getItem("user_id") || "" : "");
@@ -183,26 +304,19 @@ export function useRentalForm(editId?: string | null) {
                 return;
             }
         }
-        const numericPrice = Number(rentaldata.price);
+        const freq = rentaldata.frequency || "DAILY";
+        const resolvedDailyPrice =
+            freq === "DAILY" || freq === "BOTH" ? Number(dailyPrice) || 0 : 0;
+        const resolvedHourlyPrice =
+            freq === "HOURLY" || freq === "BOTH" ? Number(hourlyPrice) || 0 : 0;
         const loc = rentaldata.location || {};
         const rentalPayload = {
             name: rentaldata.name.trim(),
             description: rentaldata.description.trim(),
             category: rentaldata.category,
-            price: numericPrice,
-            dailyPrice:
-                rentaldata.frequency === "BOTH"
-                    ? Number(dailyPrice) || numericPrice
-                    : rentaldata.frequency === "DAILY"
-                      ? numericPrice
-                      : 0,
-            hourlyPrice:
-                rentaldata.frequency === "BOTH"
-                    ? Number(hourlyPrice) || numericPrice
-                    : rentaldata.frequency === "HOURLY"
-                      ? numericPrice
-                      : 0,
-            frequency: rentaldata.frequency,
+            dailyPrice: resolvedDailyPrice,
+            hourlyPrice: resolvedHourlyPrice,
+            frequency: freq,
             maximiumNumberOfDays: Number(rentaldata.maximiumNumberOfDays) || 1,
             quantity: Number(quantity) || 1,
             isNegotiable,
@@ -242,6 +356,8 @@ export function useRentalForm(editId?: string | null) {
         setDailyPrice,
         hourlyPrice,
         setHourlyPrice,
+        errors,
+        clearFieldError,
         categoryOptions,
         stateOptions,
         frequencyOptions: RENTAL_FREQUENCY_OPTIONS,

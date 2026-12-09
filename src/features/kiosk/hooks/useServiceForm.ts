@@ -13,6 +13,33 @@ import { kioskQueryKeys } from "../api/queryKeys";
 import { normalizeCategoryList, toCategoryOptions } from "../utils";
 import type { MapLocationValue } from "../components/mapLocationPicker";
 
+export type ServiceFormField =
+    | "images"
+    | "name"
+    | "category"
+    | "price"
+    | "discount"
+    | "phone"
+    | "email"
+    | "location"
+    | "description";
+
+export type ServiceFormErrors = Partial<Record<ServiceFormField, string>>;
+
+const SERVICE_FIELD_ORDER: ServiceFormField[] = [
+    "images",
+    "name",
+    "category",
+    "price",
+    "discount",
+    "phone",
+    "email",
+    "location",
+    "description",
+];
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function useServiceForm(editId?: string | null) {
     const router = useRouter();
     const queryClient = useQueryClient();
@@ -37,6 +64,21 @@ export function useServiceForm(editId?: string | null) {
     });
     const [hasFixedPrice, setHasFixedPrice] = useState(true);
     const [existingImages, setExistingImages] = useState<string[]>([]);
+    const [errors, setErrors] = useState<ServiceFormErrors>({});
+
+    const clearFieldError = (...fields: ServiceFormField[]) => {
+        setErrors((prev) => {
+            let changed = false;
+            const next = { ...prev };
+            for (const f of fields) {
+                if (next[f]) {
+                    delete next[f];
+                    changed = true;
+                }
+            }
+            return changed ? next : prev;
+        });
+    };
 
     const { data: rawCategories } = useQuery({
         queryKey: kioskQueryKeys.serviceCategories(),
@@ -143,15 +185,62 @@ export function useServiceForm(editId?: string | null) {
         },
     });
 
+    const validateForm = (): ServiceFormErrors => {
+        const nextErrors: ServiceFormErrors = {};
+        if (image.length === 0 && existingImages.length === 0) {
+            nextErrors.images = "Please upload at least one image";
+        }
+        if (!name.trim()) {
+            nextErrors.name = "Service name is required";
+        }
+        if (!category) {
+            nextErrors.category = "Please select a category";
+        }
+        if (!(Number(price) > 0)) {
+            nextErrors.price = "Starting price must be greater than 0";
+        }
+        if (
+            discount !== "" &&
+            (Number(discount) < 0 || Number(discount) > 100)
+        ) {
+            nextErrors.discount = "Discount must be between 0 and 100";
+        }
+        if (email.trim() && !EMAIL_REGEX.test(email.trim())) {
+            nextErrors.email = "Please enter a valid email address";
+        }
+        if (
+            !isOnline &&
+            !location.locationDetails?.trim() &&
+            !location.state?.trim()
+        ) {
+            nextErrors.location = "Please select a service location";
+        }
+        if (!description.trim()) {
+            nextErrors.description = "Please enter a service description";
+        }
+        return nextErrors;
+    };
+
+    const scrollToFirstError = (nextErrors: ServiceFormErrors) => {
+        if (typeof document === "undefined") return;
+        const firstField = SERVICE_FIELD_ORDER.find((field) =>
+            Boolean(nextErrors[field])
+        );
+        if (!firstField) return;
+        const el = document.querySelector(`[data-field="${firstField}"]`);
+        if (el && typeof el.scrollIntoView === "function") {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+    };
+
     const handleSubmit = async () => {
-        if (!name.trim() || !price || !category) {
-            toaster.create({
-                title: "Name, price, and category are required",
-                type: "warning",
-                closable: true,
-            });
+        const nextErrors = validateForm();
+        if (Object.keys(nextErrors).length > 0) {
+            setErrors(nextErrors);
+            scrollToFirstError(nextErrors);
             return;
         }
+        setErrors({});
         const userId =
             storeUserId ||
             (typeof window !== "undefined" ? localStorage.getItem("user_id") || "" : "");
@@ -224,6 +313,8 @@ export function useServiceForm(editId?: string | null) {
         setLocation,
         hasFixedPrice,
         setHasFixedPrice,
+        errors,
+        clearFieldError,
         categoryOptions,
         stateOptions,
         loadingEdit,
