@@ -171,9 +171,25 @@ export default function GetBookings({ vendor = false }: { vendor?: boolean }) {
                     : { bookingID, userID: userId, completedWithIssues: false }
             ),
         onSuccess: () => {
-            toaster.create({ title: "Marked as done", type: "success", closable: true });
+            toaster.create({
+                title: vendor
+                    ? "Marked as done — awaiting client confirmation"
+                    : "Booking marked as done",
+                type: "success",
+                closable: true,
+            });
             invalidate();
-            closeBooking();
+            setSelected((prev) =>
+                prev
+                    ? {
+                          ...prev,
+                          bookingStatus: vendor
+                              ? "AWAITING_CONFIRMATION"
+                              : "COMPLETED",
+                          ...(vendor ? {} : { isCompleted: true }),
+                      }
+                    : null
+            );
         },
         onError: (err: any) => {
             toaster.create({

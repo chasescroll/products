@@ -162,14 +162,18 @@ export function BookingDetailsModalContent({
     const isNegotiationLocked =
         (status === "APPROVED" || status === "ACCEPTED") && !booking.hasPaid;
     const showNegotiationBlock = canEditPrice || isNegotiationLocked;
+    const isAwaitingClientConfirmation = status === "AWAITING_CONFIRMATION";
+    const isClientCompleted =
+        !isAwaitingClientConfirmation &&
+        (status === "COMPLETED" ||
+            status === "COMPLETED_WITH_ISSUE" ||
+            Boolean(booking.isCompleted));
     const isFinished =
-        status === "COMPLETED" ||
-        status === "COMPLETED_WITH_ISSUE" ||
+        isClientCompleted ||
         status === "CANCELLED" ||
-        status === "REJECTED" ||
-        Boolean(booking.isCompleted);
+        status === "REJECTED";
     const hasVendorMarkedDone =
-        status === "AWAITING_CONFIRMATION" ||
+        isAwaitingClientConfirmation ||
         Boolean(booking.vendorMarkedDone) ||
         Boolean(booking.isVendorMarkedAsDone);
     const isInProgress =
@@ -740,7 +744,7 @@ export function BookingDetailsModalContent({
 
                 {!vendor && hasVendorMarkedDone && !isFinished && (
                     <CustomButton
-                        text={"Approve Completion"}
+                        text={"Mark as Done"}
                         width={"full"}
                         backgroundColor={"#10B981"}
                         color={"white"}
@@ -752,9 +756,7 @@ export function BookingDetailsModalContent({
                     />
                 )}
                 {!vendor &&
-                    (status === "COMPLETED" ||
-                        status === "COMPLETED_WITH_ISSUE" ||
-                        Boolean(booking.isCompleted)) &&
+                    isClientCompleted &&
                     (hasReviewed ? (
                         <Flex
                             w={"full"}
