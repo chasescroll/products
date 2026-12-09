@@ -1,5 +1,5 @@
 "use client"
-import { FundraisingHeader } from "@/components/createFundraisingComponents"; 
+import { FundraisingHeader } from "@/features/createFundraising/components"; 
 import { useColorMode } from "@/components/ui/color-mode";
 import useCustomTheme from "@/hooks/useTheme";
 import { Box, Flex } from "@chakra-ui/react"; 

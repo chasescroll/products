@@ -1,21 +1,26 @@
 "use client"
 import { Box, Flex, Image, Spinner, Text } from "@chakra-ui/react";
-import { useEffect } from "react";
-import Cookies from "js-cookie" 
+import { useEffect, useRef } from "react";
+import Cookies from "js-cookie"
 import useCustomTheme from "@/hooks/useTheme";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useColorMode } from "../ui/color-mode";
+import { useColorMode } from "@/components/ui/color-mode";
 
 
 export default function LogInSpinner() {
 
     const query = useSearchParams();
-    const token = query?.get('token');  
+    const token = query?.get('token');
     const eventId = query?.get('eventId');
+    const productId = query?.get('productId');
+    const serviceId = query?.get('serviceId');
+    const rentalId = query?.get('rentalId');
+    const fundraisingId = query?.get('fundraisingId');
     const create = query?.get('create');
     const theme: any = query?.get('theme');
 
     const router = useRouter()
+    const hasRedirectedRef = useRef(false)
     const { primaryColor, mainBackgroundColor, bodyTextColor } = useCustomTheme()
     const { setColorMode } = useColorMode()
 
@@ -26,11 +31,12 @@ export default function LogInSpinner() {
     }, [theme, setColorMode])
 
     useEffect(() => {
-        if (typeof token === "string") {
+        if (hasRedirectedRef.current) return;
+        if (typeof token === "string" && token && token !== "null" && token !== "undefined") {
             // Store token in cookie
             Cookies.set("chase_token", token, {
                 path: "/",
-                secure: true,
+                secure: typeof window !== "undefined" && window.location.protocol === "https:",
                 sameSite: "Lax",
             });
         }
@@ -38,8 +44,24 @@ export default function LogInSpinner() {
         const themeQuery = theme ? `?theme=${theme}` : "";
 
         const timer = setTimeout(() => {
+            if (hasRedirectedRef.current) return;
+            hasRedirectedRef.current = true;
             if (eventId && eventId !== null && eventId !== "null") {
                 router.replace(`/product/details/events/${eventId}${themeQuery}`)
+            } else if (rentalId && rentalId !== null && rentalId !== "null") {
+                router.replace(`/product/details/rental/${rentalId}${themeQuery}`)
+            } else if (serviceId && serviceId !== null && serviceId !== "null") {
+                router.replace(`/product/details/service/${serviceId}${themeQuery}`)
+            } else if (productId && productId !== null && productId !== "null") {
+                router.replace(`/product/details/kiosk/${productId}${themeQuery}`)
+            } else if (fundraisingId && fundraisingId !== null && fundraisingId !== "null") {
+                router.replace(`/product/details/fundraising/${fundraisingId}${themeQuery}`)
+            } else if (create === "rental") {
+                router.replace(`/product/create/rental${themeQuery}`)
+            } else if (create === "service") {
+                router.replace(`/product/create/service${themeQuery}`)
+            } else if (create === "kiosk") {
+                router.replace(`/product/create/kiosk${themeQuery}`)
             } else if (create === "event") {
                 router.replace(`/product/create/events${themeQuery}`)
             } else if (create === "fundraiser") {
@@ -50,7 +72,7 @@ export default function LogInSpinner() {
         }, 1000);
 
         return () => clearTimeout(timer);
-    }, [token, eventId, create, theme, router]);
+    }, [token, eventId, create, theme]);
 
     return (
         <Flex w={"full"} h={"full"} bgColor={mainBackgroundColor} justifyContent={"center"} alignItems={"center"} flexDir={"column"} gap={"3"} >

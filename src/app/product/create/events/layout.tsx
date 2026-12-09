@@ -1,4 +1,4 @@
-import { CreateEventSidebar } from "@/components/createEventComponents";
+import { CreateEventSidebar } from "@/features/createEvent/components";
 import { Flex } from "@chakra-ui/react";
 import { Suspense } from "react";
 

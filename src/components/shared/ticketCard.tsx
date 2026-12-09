@@ -3,12 +3,12 @@ import { Box, Image, Flex, Text } from "@chakra-ui/react";
 import QRCode from "react-qr-code";
 // import EventLocationDetail from "@/components/sharedComponent/event_location";
 import { IoClose } from "react-icons/io5"; 
-import { EventImage } from "../eventdetailscomponents";
-import { textLimit } from "@/helpers/utils/textlimit";
-import { dateFormat, timeFormat } from "@/helpers/utils/dateFormat";
-import { EventPrice } from "../eventcomponents";
+import { EventImage } from "@/features/eventDetails/components";
+import { textLimit } from "@/utils/textlimit";
+import { dateFormat, timeFormat } from "@/utils/dateFormat";
+import { EventPrice } from "@/features/events/components";
 import UserImage from "./userImage"; 
-import { ITicket } from "@/helpers/models/ticket";
+import { ITicket } from "@/types/ticket";
 import useCustomTheme from "@/hooks/useTheme";
 
 

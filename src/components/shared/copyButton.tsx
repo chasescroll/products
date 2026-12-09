@@ -1,7 +1,8 @@
+"use client";
 import useCustomTheme from "@/hooks/useTheme";
 import { Box, Flex, Text } from "@chakra-ui/react";
 import React from "react";
-import { toaster } from "../ui/toaster";
+import { toaster } from "@/components/ui/toaster";
 
 type props = {
   type?: boolean;

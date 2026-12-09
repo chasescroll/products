@@ -1,5 +1,5 @@
-import httpService from "@/helpers/services/httpService";
-import { URLS } from "@/helpers/services/urls";
+import httpService from "@/lib/httpService";
+import { URLS } from "@/lib/legacyUrls";
 import { useMutation } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 

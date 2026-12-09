@@ -3,13 +3,14 @@ import useCustomTheme from '@/hooks/useTheme';
 import { Flex, HStack, Image, Text } from '@chakra-ui/react';
 import React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IUser } from '@/helpers/models/user';
-import { textLimit } from '@/helpers/utils/textlimit';
-import { capitalizeFLetter } from '@/helpers/utils/capitalLetter';
-import { DASHBOARDPAGE_URL, IMAGE_URL } from '@/helpers/services/urls';
+import { IUser } from '@/types/user';
+import { textLimit } from '@/utils/textlimit';
+import { capitalizeFLetter } from '@/utils/capitalLetter';
+import { assetUrl } from '@/constants/urls'
+import { DASHBOARDPAGE_URL } from '@/lib/legacyUrls';
 import UserImage from './userImage';
 import Cookies from "js-cookie"
-import { useColorMode } from '../ui/color-mode';
+import { useColorMode } from '@/components/ui/color-mode';
 
 export default function ProductImageScroller({ images, userData, createdDate, height, rounded, objectFit }: { images: Array<string>, userData?: IUser, createdDate?: string, height?: any, rounded?: string, objectFit?: string }) {
 
@@ -71,7 +72,7 @@ export default function ProductImageScroller({ images, userData, createdDate, he
             )}
 
             {images?.length > 0 && (
-                <Image rounded={rounded ?? "8px"} cursor='pointer' src={images[activeImageIndex]?.startsWith('https://') ? images[activeImageIndex] : (IMAGE_URL as string) + images[activeImageIndex]} alt="bannerimage" h={height ?? ["144px", "174px", "174px"]} w={objectFit === "cover" ? "full" : "auto"} objectFit={objectFit ?? "contain"} />
+                <Image rounded={rounded ?? "8px"} cursor='pointer' src={assetUrl(images[activeImageIndex] || "")} alt="bannerimage" h={height ?? ["144px", "174px", "174px"]} w={objectFit === "cover" ? "full" : "auto"} objectFit={objectFit ?? "contain"} />
             )}
             <Flex bgColor={"#000"} opacity={"10%"} pos={"absolute"} inset={"0px"} borderTopRadius={rounded ?? '10px'} />
         </Flex>

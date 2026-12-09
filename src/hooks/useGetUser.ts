@@ -1,7 +1,7 @@
  
-import httpService from "@/helpers/services/httpService";
-import { URLS } from "@/helpers/services/urls";
-import { useDetails } from "@/helpers/store/useUserDetails";
+import httpService from "@/lib/httpService";
+import { URLS } from "@/lib/legacyUrls";
+import { useDetails } from "@/store/useUserDetails";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import Cookies from "js-cookie"

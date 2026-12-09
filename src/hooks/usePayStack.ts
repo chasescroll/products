@@ -1,17 +1,24 @@
 import { toaster } from "@/components/ui/toaster";
-import httpService from "@/helpers/services/httpService";
+import { API_ENDPOINTS } from "@/constants/urls";
+import httpService from "@/lib/httpService";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useRef, useState } from "react";
 import { usePaystackPayment } from "react-paystack";
 
 const PAYSTACK_KEY = process.env.NEXT_PUBLIC_PAYSTACK_KEY;
 
-const usePayStack = () => {
+export interface UsePayStackOptions {
+    onSuccess?: () => void;
+}
+
+const usePayStack = (options?: UsePayStackOptions) => {
 
     const [open, setOpen] = useState(false); 
     const [openMobile, setOpenMobile] = useState(false); 
     const queryClient = useQueryClient() 
     const [value, setValue] = useState("")
+    const onSuccessRef = useRef(options?.onSuccess);
+    onSuccessRef.current = options?.onSuccess;
 
 
     const payForTicket = useMutation({
@@ -65,7 +72,8 @@ const usePayStack = () => {
     }); 
 
     const payForDonation = useMutation({
-        mutationFn: (data: any) => httpService.post(`/payments/createCustomOrder`, data),
+        mutationFn: (data: any) =>
+            httpService.post(API_ENDPOINTS.PAYMENTS.CREATE_CUSTOM_ORDER, data),
         onSuccess: (res: any) => {
             const payload = res?.data?.content;
 
@@ -88,9 +96,9 @@ const usePayStack = () => {
             setOpen(false);
             setOpenMobile(false)
         },
-        onError: () => {
+        onError: (err: any) => {
             toaster.create({
-                title: "Error Creating Ticket",
+                title: err?.response?.data?.message || "Could not initialize payment",
                 type: "error",
                 closable: true,
             });
@@ -132,6 +140,15 @@ const usePayStack = () => {
             queryClient.invalidateQueries({ queryKey: ['mydonationlist']})  
             queryClient.invalidateQueries({ queryKey: ["event-ticket"]}) 
             queryClient.invalidateQueries({ queryKey: ["all-donation"]}) 
+            queryClient.invalidateQueries({ queryKey: ["my-service-bookings"] })
+            queryClient.invalidateQueries({ queryKey: ["vendor-service-bookings"] })
+            queryClient.invalidateQueries({ queryKey: ["my-rental-receipts"] })
+            queryClient.invalidateQueries({ queryKey: ["vendor-rental-receipts"] })
+            queryClient.invalidateQueries({ queryKey: ["my-kiosk-orders"] })
+            queryClient.invalidateQueries({ queryKey: ["my-kiosk-sales"] })
+            queryClient.invalidateQueries({ queryKey: ["kiosk", "service-analytics"] })
+            queryClient.invalidateQueries({ queryKey: ["kiosk", "rental-analytics"] })
+            queryClient.invalidateQueries({ queryKey: ["kiosk", "product-analytics"] })
             setValue("")
             
             toaster.create({
@@ -139,6 +156,8 @@ const usePayStack = () => {
                 type: "success",
                 closable: true
             })
+
+            onSuccessRef.current?.();
  
         },
         onError: () => {

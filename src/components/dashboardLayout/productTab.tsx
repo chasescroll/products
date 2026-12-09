@@ -1,188 +1,731 @@
-"use client"
-import { GlassIcon, NewEventIcon, ServiceIcon, RentalIcon, StoreIcon, NewDonationIcon } from "@/svg";
-import { Flex, Input, InputGroup, Text, useTooltip } from "@chakra-ui/react";
-import { Tooltip } from "@/components/ui/tooltip"
-import { SelectEventOption, SelectEventType } from "../eventcomponents";
-import { CustomButton, ProductTooltip } from "../shared";
-import useCustomTheme from "@/hooks/useTheme";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { SelectDonationOption } from "../fundraisingComponents";
-import { DASHBOARDPAGE_URL, LANDINGPAGE_URL } from "@/helpers/services/urls";
-import Cookies from "js-cookie"
-import { useEffect, useState } from "react";
+"use client";
+import React from "react";
+import { Box, Flex, Text } from "@chakra-ui/react";
 import { IoSearchOutline } from "react-icons/io5";
-import useSearchStore from "@/helpers/store/useSearchData";
-import { useColorMode } from "../ui/color-mode";
+import { FiPlus } from "react-icons/fi";
 import { IoIosArrowBack } from "react-icons/io";
+import {
+    GlassIcon,
+    NewEventIcon,
+    ServiceIcon,
+    RentalIcon,
+    StoreIcon,
+    NewDonationIcon,
+} from "@/svg";
+import useCustomTheme from "@/hooks/useTheme";
+import { SelectEventType } from "@/features/events/components";
+import { Fundpaystack } from "../shared";
+import { CustomButton, CustomInput, CustomSelect } from "@/components/custom";
+import { useProductTab } from "@/features/kiosk/hooks/useProductTab";
+import type { KioskSortOption } from "@/store/useKioskStore";
 
-export default function ProductTab(
-    {
-        children
-    }: { children: React.ReactNode }
-) {
+const SORT_OPTIONS = [
+    { value: "newest", label: "Sort: Newest" },
+    { value: "oldest", label: "Sort: Oldest" },
+    { value: "price_high", label: "Sort: Price High" },
+    { value: "price_low", label: "Sort: Price Low" },
+];
 
+export default function ProductTab({ children }: { children: React.ReactNode }) {
     const {
         secondaryBackgroundColor,
         headerTextColor,
+        bodyTextColor,
         primaryColor,
         borderColor,
-        mainBackgroundColor
-    } = useCustomTheme()
+        mainBackgroundColor,
+    } = useCustomTheme();
 
-    const [open, setOpen] = useState(false)
-    const [show, setShow] = useState(false)
+    const {
+        pathname,
+        frame,
+        type,
+        currentKioskType,
+        colorMode,
+        search,
+        setSearchValue,
+        initialFilter,
+        setInitialFilter,
+        setSelectedFilter,
+        statusFilter,
+        setStatusFilter,
+        sortBy,
+        setSortBy,
+        listSummary,
+        paystack,
+        isKioskHub,
+        isManagementView,
+        categoryOptions,
+        stateOptions,
+        subViewOptions,
+        statusOptions,
+        pageHeader,
+        createCtaLabel,
+        searchPlaceholder,
+        isEventActive,
+        isServiceActive,
+        isRentalActive,
+        isKioskActive,
+        isFundraisingActive,
+        showHeader,
+        navigateToTab,
+        navigateToSubView,
+        navigateBackToLanding,
+        handlePrimaryCta,
+        handleSearchSubmit,
+        handleClearFilters,
+    } = useProductTab();
 
-    const pathname = usePathname()
-    const query = useSearchParams();
-    const frame = query?.get('frame');
-    const type = query?.get('type');
-    const router = useRouter()
-    const { search, setSearchValue } = useSearchStore((state) => state)
-    const { colorMode } = useColorMode();
+    const tabs = [
+        { key: "event", label: "Event", active: isEventActive, icon: NewEventIcon },
+        { key: "service", label: "Service", active: isServiceActive, icon: ServiceIcon },
+        { key: "rental", label: "Rental", active: isRentalActive, icon: RentalIcon },
+        { key: "kiosk", label: "Kiosk", active: isKioskActive, icon: StoreIcon },
+        {
+            key: "donation",
+            label: "Fundraising",
+            active: isFundraisingActive,
+            icon: NewDonationIcon,
+        },
+    ];
 
-    const token = Cookies.get("chase_token")
+    const activeViewValue = isKioskHub ? currentKioskType : type || "all";
+    const activeDarkBg = colorMode === "dark" ? "white" : "#18181B";
+    const activeDarkColor = colorMode === "dark" ? "#18181B" : "white";
+    const mobileStatusOptions = statusOptions.map((opt) => ({
+        value: opt.value,
+        label: `${opt.label} (${opt.value === "ALL"
+            ? listSummary.total
+            : listSummary.counts[opt.value] ?? 0
+            })`,
+    }));
 
-    const clickHandler = (item: string) => {
-        if (item === "donation") {
-            router.push(`/product/fundraising${frame ? `?frame=true&theme=${colorMode}` : `?theme=${colorMode}`}`)
-            setShow(true)
-        } else if (item === "event") {
-            router.push(`/product/events${frame ? `?frame=true&theme=${colorMode}` : `?theme=${colorMode}`}`)
-            setOpen(true)
-        } else {
-            window.location.href = `${DASHBOARDPAGE_URL}/dashboard/product/kiosk${!frame ? `?type=${item}&token=${token}&theme=${colorMode}` : `?type=${item}&frame=true&theme=${colorMode}`}`;
-            // /dashboard/product/kiosk?type=service
-        }
-    }
-    useEffect(() => {
-        if (open || show) {
-            const timeout = setTimeout(() => {
-                setOpen(false)
-                setShow(false)
-            }, 2000); // 3 seconds
-            return () => clearTimeout(timeout);
-        }
-    }, [open, show]);
-
-    const backHandler = () => {
-        (window as any).top.location.href = (LANDINGPAGE_URL)
-    }
-
-    const createEvent = () => {
-        if (frame) {
-            (window as any).top.location.href = (LANDINGPAGE_URL + "/auth?create=event")
-        } else {
-            router.push("/product/create/events")
-        }
-    }
-
-    const createDonation = () => {
-        if (frame) {
-            (window as any).top.location.href = (LANDINGPAGE_URL + "/auth?create=fundraiser")
-        } else {
-            router.push("/product/create/fundraising")
-        }
+    if (!showHeader) {
+        return (
+            <Flex pos={"relative"} w={"full"} flexDir={"column"} overflowY={"auto"}>
+                {children}
+                <Fundpaystack
+                    config={paystack.configPaystack}
+                    setConfig={paystack.setPaystackConfig}
+                    id={paystack.dataID}
+                    message={paystack.message}
+                    amount={paystack.amount}
+                    setAmount={paystack.setAmount}
+                />
+            </Flex>
+        );
     }
 
     return (
-        <Flex pos={"relative"} w={"full"} px={(pathname?.includes("create") || pathname?.includes("details")) ? "0px" : ["2", "2", "6"]} pt={(pathname?.includes("create") || pathname?.includes("details")) ? "0px" : ["6", "6", "12", "12"]} pb={pathname?.includes("create") ? "0px" : "12"} flexDir={"column"} overflowY={"auto"} >
+        <Flex
+            pos={"relative"}
+            w={"full"}
+            px={["3", "4", "7"]}
+            pt={["4", "6", "7"]}
+            pb={"12"}
+            flexDir={"column"}
+            overflowY={"auto"}
+            gap={"6"}
+        >
             {frame && (
-                <Flex onClick={backHandler} cursor={"pointer"} color={primaryColor} gap={"2"} alignItems={"center"} >
+                <Flex
+                    onClick={navigateBackToLanding}
+                    cursor={"pointer"}
+                    color={primaryColor}
+                    gap={"2"}
+                    alignItems={"center"}
+                >
                     <IoIosArrowBack size={"20px"} />
-                    <Text fontWeight={"semibold"} fontSize={"14px"} >Back To Home</Text>
+                    <Text fontWeight={"semibold"} fontSize={"14px"}>
+                        Back To Home
+                    </Text>
                 </Flex>
             )}
-            <Flex w={"full"} display={(!pathname?.includes("create") && !pathname?.includes("details")) ? "flex" : "none"} alignItems={"center"} flexDirection={"column"} gap={"3"} >
-                <Flex fontSize={["20px", "20px", "56px"]} alignItems={"end"} display={["flex", "flex", "none"]} fontWeight={"700"} >what are you l<Flex mb={"1"} ><GlassIcon size='17' /></Flex>king for?</Flex>
-                <Flex fontSize={["16px", "16px", "56px"]} alignItems={"end"} display={["none", "none", "flex"]} fontWeight={"700"} >what are you l<Flex mb={"3"} ><GlassIcon size='45' /></Flex>king for?</Flex>
-                <Flex w={["full", "fit-content", "fit-content"]} gap={"0px"} justifyContent={"space-between"} alignItems={"center"} bgColor={secondaryBackgroundColor} p={"6px"} rounded={"full"} >
-                    {/* <Tooltip
-                        content={
-                            <ProductTooltip title="Welcome Chasescroll Event" details="Event System: Add or Get Free & paid event tickets in this section ONLY." setIsOpen={setOpen} />
-                        }
-                        open={open}
-                    > */}
-                    <CustomButton onClick={() => clickHandler("event")} text={
-                        <Flex alignItems={"center"} gap={"2"} >
-                            <Flex display={["none", "none", "flex"]} >
-                                <NewEventIcon color={pathname === "/product/events" ? "white" : headerTextColor} />
-                            </Flex>
-                            <Text fontSize={["10px", "12px", "14px"]} >Event</Text>
+
+            {/* Mobile Header & Compact Pill Filters (matches mobile reference design) */}
+            <Flex
+                display={["flex", "flex", "none"]}
+                w={"full"}
+                flexDir={"column"}
+                gap={"3.5"}
+            >
+                <Flex
+                    w={"full"}
+                    justifyContent={"center"}
+                    alignItems={"end"}
+                    fontSize={"20px"}
+                    fontWeight={"700"}
+                    color={headerTextColor}
+                >
+                    what are you l
+                    <Flex mb={"1"} mx={"0.5"}>
+                        <GlassIcon size="18" />
+                    </Flex>
+                    king for?
+                </Flex>
+
+                {/* Mobile 5-Tab Pill Bar */}
+                <Flex
+                    w={"full"}
+                    justifyContent={"space-between"}
+                    alignItems={"center"}
+                    bgColor={secondaryBackgroundColor}
+                    p={"5px"}
+                    rounded={"full"}
+                    overflowX={"auto"}
+                    className="hide-scrollbar"
+                    gap={"1"}
+                >
+                    {tabs.map(({ key, label, active }) => (
+                        <Flex
+                            key={key}
+                            onClick={() => navigateToTab(key)}
+                            cursor={"pointer"}
+                            alignItems={"center"}
+                            justifyContent={"center"}
+                            px={"3.5"}
+                            h={"36px"}
+                            rounded={"full"}
+                            bgColor={active ? "#5D70F9" : "transparent"}
+                            color={active ? "white" : headerTextColor}
+                            fontWeight={"600"}
+                            fontSize={"12px"}
+                            whiteSpace={"nowrap"}
+                            flexShrink={0}
+                            transition={"all 0.15s ease"}
+                        >
+                            {label}
                         </Flex>
-                    } height={["30px", "38px", "48px"]} px={"4"} fontSize={"sm"} backgroundColor={pathname === "/product/events" ? primaryColor : secondaryBackgroundColor} border={"0px"} borderColor={pathname === "/product/events" ? "transparent" : borderColor} borderRadius={"32px"} fontWeight={"600"} color={pathname === "/product/events" ? "white" : headerTextColor} width={["fit-content", "107px", "175px"]} />
-                    {/* </Tooltip> */}
-                    <CustomButton onClick={() => clickHandler("service")} text={
-                        <Flex alignItems={"center"} gap={"2"} >
-                            <Flex display={["none", "none", "flex"]} >
-                                <ServiceIcon color={(type === "service" || type === "myservice" || type === "mybooking" || type === "myrequest") ? "white" : headerTextColor} />
-                            </Flex>
-                            <Text fontSize={["10px", "12px", "14px"]} >Service</Text>
-                        </Flex>
-                    } height={["30px", "38px", "48px"]} px={"4"} fontSize={"sm"} backgroundColor={(type === "service" || type === "myservice" || type === "mybooking" || type === "myrequest") ? primaryColor : secondaryBackgroundColor} border={"0px"} borderColor={(type === "service" || type === "myservice" || type === "mybooking" || type === "myrequest") ? "transparent" : borderColor} borderRadius={"32px"} fontWeight={"600"} color={(type === "service" || type === "myservice" || type === "mybooking" || type === "myrequest") ? "white" : headerTextColor} width={["fit-content", "107px", "175px"]} />
-                    <CustomButton onClick={() => clickHandler("rental")} text={
-                        <Flex alignItems={"center"} gap={"2"} >
-                            <Flex display={["none", "none", "flex"]} >
-                                <RentalIcon color={(type === "rental" || type === "myrental" || type === "myreciept" || type === "vendorreciept") ? "white" : headerTextColor} />
-                            </Flex>
-                            <Text fontSize={["10px", "12px", "14px"]} >Rental</Text>
-                        </Flex>
-                    } height={["30px", "38px", "48px"]} px={"4"} fontSize={"sm"} backgroundColor={(type === "rental" || type === "myrental" || type === "myreciept" || type === "vendorreciept") ? primaryColor : secondaryBackgroundColor} border={"0px"} borderColor={(type === "rental" || type === "myrental" || type === "myreciept" || type === "vendorreciept") ? "transparent" : borderColor} borderRadius={"32px"} fontWeight={"600"} color={(type === "rental" || type === "myrental" || type === "myreciept" || type === "vendorreciept") ? "white" : headerTextColor} width={["fit-content", "107px", "175px"]} />
-                    <CustomButton onClick={() => clickHandler("kiosk")} text={
-                        <Flex alignItems={"center"} gap={"2"} >
-                            <Flex display={["none", "none", "flex"]} >
-                                <StoreIcon color={(type === "kiosk" || type === "mykiosk" || type === "myorder" || type === "mysales") ? "white" : headerTextColor} />
-                            </Flex>
-                            <Text fontSize={["10px", "12px", "14px"]} >Kiosk</Text>
-                        </Flex>
-                    } height={["30px", "38px", "48px"]} px={"4"} fontSize={"sm"} backgroundColor={(type === "kiosk" || type === "mykiosk" || type === "myorder" || type === "mysales") ? primaryColor : secondaryBackgroundColor} border={"0px"} borderColor={(type === "kiosk" || type === "mykiosk" || type === "myorder" || type === "mysales") ? "transparent" : borderColor} borderRadius={"32px"} fontWeight={"600"} color={(type === "kiosk" || type === "mykiosk" || type === "myorder" || type === "mysales") ? "white" : headerTextColor} width={["fit-content", "107px", "175px"]} />
-                    <Flex w="fit-content" >
-                        {/* <Tooltip
-                            content={
-                                <ProductTooltip title="Welcome to Fundraising section" details="Donate or Create event-base fundraising ONLY in this section. Eg, campaigns, schools, non-profits, clubs, churches, youth groups or urgent causes etc." setIsOpen={setOpen} />
+                    ))}
+                </Flex>
+
+                {/* Mobile Full-Width Search Input */}
+                {(!isKioskHub || !isManagementView) && (
+                    <CustomInput
+                        value={isKioskHub ? initialFilter.name : search}
+                        onValueChange={(val) => {
+                            if (isKioskHub) {
+                                setInitialFilter({ name: val });
+                            } else {
+                                setSearchValue(val);
                             }
-                            open={show}
-                        > */}
-                        <CustomButton onClick={() => clickHandler("donation")} text={
-                            <Flex alignItems={"center"} gap={"2"} >
-                                <Flex display={["none", "none", "flex"]} >
-                                    <NewDonationIcon color={pathname?.includes("/product/fundraising") ? "white" : headerTextColor} />
-                                </Flex>
-                                <Text fontSize={["10px", "12px", "14px"]} >Fundraising</Text>
-                            </Flex>
-                        } height={["30px", "38px", "48px"]} px={"4"} fontSize={"sm"} backgroundColor={pathname?.includes("/product/fundraising") ? primaryColor : secondaryBackgroundColor} border={"0px"} borderColor={pathname?.includes("/product/fundraising") ? "transparent" : borderColor} borderRadius={"32px"} fontWeight={"600"} color={pathname?.includes("/product/fundraising") ? "white" : headerTextColor} width={["80px", "107px", "175px"]} />
-                        {/* </Tooltip> */}
-                    </Flex>
-                </Flex>
-                <Flex maxW={"500px"} mt={"4"} w={"full"} >
-                    <InputGroup startElement={
-                        <Flex pl={"3"} >
-                            <IoSearchOutline size={"20px"} />
-                        </Flex>
-                    }>
-                        <Input value={search} onChange={(e) => setSearchValue(e.target.value)} type="search" h={"45px"} rounded={"full"} bgColor={mainBackgroundColor} placeholder={`Search for ${pathname.includes("event") ? "event" : "fundraising"}`} />
-                    </InputGroup>
-                </Flex>
-                {pathname.includes("event") && (
-                    <Flex pt={["2", "2", "6"]} pb={["0px", "6", "6"]} maxWidth={"745px"} position={"relative"} width={"full"} gap={["2", "2", "4"]} alignItems={["start", "start", "center"]} flexDirection={["column", "column", "row"]} >
-                        {!type && (
-                            <SelectEventType />
+                        }}
+                        onKeyDown={(e) => {
+                            if (isKioskHub && e.key === "Enter") {
+                                handleSearchSubmit();
+                            }
+                        }}
+                        type={"search"}
+                        height={"46px"}
+                        rounded={"full"}
+                        fontSize={"13px"}
+                        icon={<IoSearchOutline size={"18px"} />}
+                        placeholder={
+                            isKioskHub
+                                ? searchPlaceholder
+                                : `Search for ${pathname.includes("event") ? "event" : "fundraising"}`
+                        }
+                    />
+                )}
+
+                {/* Mobile Contextual Filter Dropdown Row */}
+                {!isKioskHub && pathname.includes("event") && (
+                    <Flex w={"full"} gap={"2.5"} alignItems={"center"}>
+                        {!frame && (
+                            <Box flex={"1"} minW={"0"}>
+                                <CustomSelect
+                                    value={activeViewValue}
+                                    onChange={navigateToSubView}
+                                    options={subViewOptions}
+                                    height={"40px"}
+                                    rounded={"12px"}
+                                    bgColor={mainBackgroundColor}
+                                    color={headerTextColor}
+                                    borderColor={borderColor}
+                                />
+                            </Box>
                         )}
-                        <Flex gap={["2", "2", "4"]}  >
-                            {!frame && (
-                                <SelectEventOption />
-                            )}
-                            <CustomButton onClick={createEvent} text={"Create Event"} width={["100px", "110px", "150px"]} height={["40px", "40px", "45px"]} fontSize={["12px", "12px", "14px"]} borderRadius={"full"} />
+                    </Flex>
+                )}
+
+                {!isKioskHub && pathname.includes("fundraising") && !frame && (
+                    <Flex w={"full"} gap={"2"} >
+                        <CustomSelect
+                            value={activeViewValue}
+                            onChange={navigateToSubView}
+                            options={subViewOptions}
+                            height={"40px"}
+                            rounded={"12px"}
+                            bgColor={mainBackgroundColor}
+                            color={headerTextColor}
+                            borderColor={borderColor}
+                        />
+                        <Flex w={"full"} >
+                            {(!frame) && (
+                                <CustomButton
+                                    onClick={handlePrimaryCta}
+                                    text={createCtaLabel}
+                                    width={"full"}
+                                    px={"5"}
+                                    height={"40px"}
+                                    fontSize={"13px"}
+                                    borderRadius={"12px"}
+                                    backgroundColor={"#5D70F9"}
+                                    color={"white"}
+                                />)}
                         </Flex>
                     </Flex>
                 )}
-                {(pathname.includes("fundraising")) && (
-                    <Flex pt={["2", "2", "6"]} pb={["0px", "6", "6"]} maxWidth={"745px"} position={"relative"} width={"full"} gap={"4"} flexDir={["row"]} alignItems={["start", "start", "center"]} flexDirection={["row"]} >
-                        <SelectDonationOption />
-                        <CustomButton onClick={createDonation} text={"Create Fundraising"} width={"150px"} height={["40px", "40px", "45px"]} fontSize={["12px", "12px", "14px"]} borderRadius={"full"} />
+
+                {isKioskHub && !isManagementView && (
+                    <Flex w={"full"} gap={"2.5"} alignItems={"center"}>
+                        {!frame && (
+                            <Box flex={"1"} minW={"0"}>
+                                <CustomSelect
+                                    value={activeViewValue || "kiosk"}
+                                    onChange={navigateToSubView}
+                                    options={subViewOptions}
+                                    height={"40px"}
+                                    rounded={"12px"}
+                                    bgColor={mainBackgroundColor}
+                                    color={headerTextColor}
+                                    borderColor={borderColor}
+                                />
+                            </Box>
+                        )}
                     </Flex>
                 )}
+
+                {isManagementView && mobileStatusOptions.length > 0 && (
+                    <Flex w={"full"} flexDir={"column"} gap={"2.5"}>
+                        {!frame && (
+                            <Box w={"full"}>
+                                <CustomSelect
+                                    value={activeViewValue || "kiosk"}
+                                    onChange={navigateToSubView}
+                                    options={subViewOptions}
+                                    height={"40px"}
+                                    rounded={"12px"}
+                                    bgColor={mainBackgroundColor}
+                                    color={headerTextColor}
+                                    borderColor={borderColor}
+                                />
+                            </Box>
+                        )}
+                        <Flex w={"full"} gap={"2.5"} alignItems={"center"}>
+                            <Box flex={"1"} minW={"0"}>
+                                <CustomSelect
+                                    value={statusFilter}
+                                    onChange={(val) => setStatusFilter(val || "ALL")}
+                                    options={mobileStatusOptions}
+                                    height={"40px"}
+                                    rounded={"12px"}
+                                    bgColor={mainBackgroundColor}
+                                    color={headerTextColor}
+                                    borderColor={borderColor}
+                                />
+                            </Box>
+                            <Box flex={"1"} minW={"0"}>
+                                <CustomSelect
+                                    value={sortBy}
+                                    onChange={(val) =>
+                                        setSortBy((val || "newest") as KioskSortOption)
+                                    }
+                                    options={SORT_OPTIONS}
+                                    height={"40px"}
+                                    rounded={"12px"}
+                                    bgColor={mainBackgroundColor}
+                                    color={headerTextColor}
+                                    borderColor={borderColor}
+                                />
+                            </Box>
+                        </Flex>
+                    </Flex>
+                )}
+
+                {/* Mobile View Switcher Pill + Create CTA Row */}
+                <Flex w={"full"} alignItems={"center"} gap={"2.5"}>
+                    {(!type && !isKioskHub && pathname.includes("event")) && (
+                        <Box flex={"1"} minW={"0"}>
+                            <SelectEventType />
+                        </Box>
+                    )}
+                    {(isKioskHub && !isManagementView) && (
+                        <Box flex={"1"} minW={"0"}>
+                            <CustomSelect
+                                value={initialFilter.category}
+                                onChange={(val) => {
+                                    setInitialFilter({ category: val });
+                                    setSelectedFilter({ ...initialFilter, category: val });
+                                }}
+                                options={categoryOptions}
+                                includeEmptyOption={"All Categories"}
+                                height={"40px"}
+                                rounded={"12px"}
+                                bgColor={mainBackgroundColor}
+                                color={headerTextColor}
+                                borderColor={borderColor}
+                            />
+                        </Box>
+                    )}
+                    {(!frame && !pathname.includes("fundraising")) && (
+                        <Flex flex={"1"} >
+                            <CustomButton
+                                onClick={handlePrimaryCta}
+                                text={createCtaLabel}
+                                width={"full"}
+                                px={"5"}
+                                height={"40px"}
+                                fontSize={"13px"}
+                                borderRadius={"12px"}
+                                backgroundColor={"#5D70F9"}
+                                color={"white"}
+                            />
+                        </Flex>
+                    )}
+                </Flex>
             </Flex>
-            {children}
+
+            {/* Desktop Top Header Row: Title + Subtitle on Left, 5 Category Pills on Right */}
+            <Flex
+                display={["none", "none", "flex"]}
+                w={"full"}
+                justifyContent={"space-between"}
+                alignItems={"center"}
+                flexDir={"row"}
+                gap={"4"}
+            >
+                <Flex flexDir={"column"} gap={"1"}>
+                    <Text
+                        fontSize={["24px", "28px", "32px"]}
+                        fontWeight={"800"}
+                        color={headerTextColor}
+                        lineHeight={"1.15"}
+                    >
+                        {pageHeader.title}
+                    </Text>
+                    <Text fontSize={"13px"} color={bodyTextColor}>
+                        {pageHeader.subtitle}
+                    </Text>
+                </Flex>
+
+                <Flex
+                    w={["full", "fit-content", "fit-content"]}
+                    gap={"1"}
+                    alignItems={"center"}
+                    bgColor={mainBackgroundColor}
+                    borderWidth={"1px"}
+                    borderColor={borderColor}
+                    p={"5px"}
+                    rounded={"full"}
+                    shadow={"xs"}
+                    overflowX={"auto"}
+                    className="hide-scrollbar"
+                >
+                    {tabs.map(({ key, label, active, icon: Icon }) => (
+                        <Flex
+                            key={key}
+                            onClick={() => navigateToTab(key)}
+                            cursor={"pointer"}
+                            alignItems={"center"}
+                            justifyContent={"center"}
+                            gap={"2"}
+                            px={["3", "4", "4"]}
+                            h={["34px", "38px", "38px"]}
+                            rounded={"full"}
+                            bgColor={active ? "#5D70F9" : "transparent"}
+                            color={active ? "white" : headerTextColor}
+                            fontWeight={"600"}
+                            fontSize={["12px", "13px", "13px"]}
+                            whiteSpace={"nowrap"}
+                            transition={"all 0.15s ease"}
+                            _hover={{
+                                bgColor: active ? "#4E60E8" : secondaryBackgroundColor,
+                            }}
+                        >
+                            <Flex display={["none", "flex", "flex"]}>
+                                <Icon color={active ? "white" : headerTextColor} />
+                            </Flex>
+                            <Text>{label}</Text>
+                        </Flex>
+                    ))}
+                </Flex>
+            </Flex>
+
+            {/* 2-Column Main Layout: Left Sidebar Filter Card + Right Content */}
+            <Flex
+                w={"full"}
+                flexDir={["column", "column", "row"]}
+                gap={"6"}
+                alignItems={"start"}
+            >
+                {/* Desktop Left Filter Sidebar Card */}
+                <Flex
+                    display={["none", "none", "flex"]}
+                    w={"240px"}
+                    flexShrink={0}
+                    flexDir={"column"}
+                    gap={"5"}
+                    bgColor={mainBackgroundColor}
+                    borderWidth={"1px"}
+                    borderColor={borderColor}
+                    rounded={"24px"}
+                    p={"4"}
+                    shadow={"xs"}
+                    position={{ md: "sticky" }}
+                    top={{ md: "16px" }}
+                >
+                    {/* Create CTA */}
+                    {!frame && (
+                        <CustomButton
+                            onClick={handlePrimaryCta}
+                            text={
+                                <Flex alignItems={"center"} gap={"1.5"}>
+                                    <FiPlus size={"15px"} />
+                                    <Text>{createCtaLabel}</Text>
+                                </Flex>
+                            }
+                            width={"full"}
+                            height={"42px"}
+                            fontSize={"13px"}
+                            borderRadius={"full"}
+                            backgroundColor={"#5D70F9"}
+                            color={"white"}
+                        />
+                    )}
+
+                    {/* Browse Filters (for All/My Products, Rentals, Services) */}
+                    {isKioskHub && !isManagementView && (
+                        <Flex flexDir={"column"} gap={"2.5"}>
+                            <Text
+                                fontSize={"10px"}
+                                fontWeight={"700"}
+                                color={bodyTextColor}
+                                textTransform={"uppercase"}
+                                letterSpacing={"0.7px"}
+                                px={"1"}
+                            >
+                                Filter
+                            </Text>
+                            <CustomInput
+                                value={initialFilter.name}
+                                onValueChange={(val) => setInitialFilter({ name: val })}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") handleSearchSubmit();
+                                }}
+                                placeholder={searchPlaceholder}
+                                height={"38px"}
+                                rounded={"12px"}
+                                fontSize={"12px"}
+                                icon={<IoSearchOutline size={"15px"} />}
+                            />
+                            <CustomSelect
+                                value={initialFilter.category}
+                                onChange={(val) => setInitialFilter({ category: val })}
+                                options={categoryOptions}
+                                includeEmptyOption={"All Categories"}
+                                height={"38px"}
+                                rounded={"12px"}
+                            />
+                            <CustomSelect
+                                value={initialFilter.state}
+                                onChange={(val) => setInitialFilter({ state: val })}
+                                options={stateOptions}
+                                includeEmptyOption={"All States"}
+                                height={"38px"}
+                                rounded={"12px"}
+                            />
+                            <Flex gap={"2"} pt={"1"} flexDir={"column"} >
+                                <CustomButton
+                                    onClick={handleClearFilters}
+                                    text={"Reset"}
+                                    height={"36px"}
+                                    fontSize={"12px"}
+                                    borderRadius={"12px"}
+                                    backgroundColor={secondaryBackgroundColor}
+                                    color={headerTextColor}
+                                />
+                                <CustomButton
+                                    onClick={handleSearchSubmit}
+                                    text={"Apply"}
+                                    height={"36px"}
+                                    fontSize={"12px"}
+                                    borderRadius={"12px"}
+                                    backgroundColor={"#5D70F9"}
+                                    color={"white"}
+                                />
+                            </Flex>
+                        </Flex>
+                    )}
+
+                    {/* Search Filter for Events & Fundraising */}
+                    {!isKioskHub && (
+                        <Flex flexDir={"column"} gap={"2.5"}>
+                            <Text
+                                fontSize={"10px"}
+                                fontWeight={"700"}
+                                color={bodyTextColor}
+                                textTransform={"uppercase"}
+                                letterSpacing={"0.7px"}
+                                px={"1"}
+                            >
+                                Filter
+                            </Text>
+                            <CustomInput
+                                value={search}
+                                onValueChange={setSearchValue}
+                                type="search"
+                                height={"38px"}
+                                rounded={"12px"}
+                                fontSize={"12px"}
+                                icon={<IoSearchOutline size={"15px"} />}
+                                placeholder={`Search ${pathname.includes("event") ? "events" : "fundraising"}`}
+                            />
+                            {pathname.includes("event") && !type && <SelectEventType />}
+                        </Flex>
+                    )}
+
+
+                    {/* VIEW Switcher */}
+                    {!frame && (
+                        <Flex flexDir={"column"} gap={"2"}>
+                            <Text
+                                fontSize={"10px"}
+                                fontWeight={"700"}
+                                color={bodyTextColor}
+                                textTransform={"uppercase"}
+                                letterSpacing={"0.7px"}
+                                px={"1"}
+                            >
+                                View
+                            </Text>
+                            <Flex flexDir={"column"} gap={"1.5"}>
+                                {subViewOptions.map((opt) => {
+                                    const isActive = activeViewValue === opt.value;
+                                    return (
+                                        <Flex
+                                            key={opt.value || "all"}
+                                            onClick={() => navigateToSubView(opt.value)}
+                                            cursor={"pointer"}
+                                            alignItems={"center"}
+                                            px={"3.5"}
+                                            h={"38px"}
+                                            rounded={"12px"}
+                                            fontSize={"13px"}
+                                            fontWeight={isActive ? "600" : "500"}
+                                            bgColor={
+                                                isActive ? activeDarkBg : mainBackgroundColor
+                                            }
+                                            color={
+                                                isActive ? activeDarkColor : headerTextColor
+                                            }
+                                            borderWidth={"1px"}
+                                            borderColor={
+                                                isActive ? activeDarkBg : borderColor
+                                            }
+                                            transition={"all 0.15s ease"}
+                                            _hover={{
+                                                borderColor: isActive
+                                                    ? activeDarkBg
+                                                    : primaryColor,
+                                            }}
+                                        >
+                                            {opt.label}
+                                        </Flex>
+                                    );
+                                })}
+                            </Flex>
+                        </Flex>
+                    )}
+
+                    {/* STATUS Section (for My Orders, My Sales, My Receipt, My Booking, My Request) */}
+                    {isManagementView && statusOptions.length > 0 && (
+                        <Flex flexDir={"column"} gap={"2"}>
+                            <Text
+                                fontSize={"10px"}
+                                fontWeight={"700"}
+                                color={bodyTextColor}
+                                textTransform={"uppercase"}
+                                letterSpacing={"0.7px"}
+                                px={"1"}
+                            >
+                                Status
+                            </Text>
+                            <Flex flexDir={"column"} gap={"1.5"}>
+                                {statusOptions.map((opt) => {
+                                    const isActive = statusFilter === opt.value;
+                                    const count =
+                                        opt.value === "ALL"
+                                            ? listSummary.total
+                                            : listSummary.counts[opt.value] ?? 0;
+                                    return (
+                                        <Flex
+                                            key={opt.value}
+                                            onClick={() => setStatusFilter(opt.value)}
+                                            cursor={"pointer"}
+                                            alignItems={"center"}
+                                            justifyContent={"space-between"}
+                                            px={"3.5"}
+                                            h={"38px"}
+                                            rounded={"12px"}
+                                            fontSize={"13px"}
+                                            fontWeight={isActive ? "600" : "500"}
+                                            bgColor={
+                                                isActive ? activeDarkBg : mainBackgroundColor
+                                            }
+                                            color={
+                                                isActive ? activeDarkColor : headerTextColor
+                                            }
+                                            borderWidth={"1px"}
+                                            borderColor={
+                                                isActive ? activeDarkBg : borderColor
+                                            }
+                                            transition={"all 0.15s ease"}
+                                        >
+                                            <Text>{opt.label}</Text>
+                                            <Text
+                                                fontSize={"11px"}
+                                                opacity={isActive ? 0.85 : 0.65}
+                                            >
+                                                {count}
+                                            </Text>
+                                        </Flex>
+                                    );
+                                })}
+                            </Flex>
+
+                            <Box pt={"2"} borderTopWidth={"1px"} borderColor={borderColor}>
+                                <Text fontSize={"11px"} color={bodyTextColor} mb={"2"} px={"1"}>
+                                    {listSummary.total} {listSummary.label}
+                                </Text>
+                                <CustomSelect
+                                    value={sortBy}
+                                    onChange={(val) =>
+                                        setSortBy((val || "newest") as KioskSortOption)
+                                    }
+                                    options={SORT_OPTIONS}
+                                    height={"36px"}
+                                    rounded={"12px"}
+                                />
+                            </Box>
+                        </Flex>
+                    )}
+                </Flex>
+
+                {/* Right Main Content */}
+                <Flex flex={"1"} minW={"0"} w={"full"} flexDir={"column"}>
+                    {children}
+                </Flex>
+            </Flex>
+
+            <Fundpaystack
+                config={paystack.configPaystack}
+                setConfig={paystack.setPaystackConfig}
+                id={paystack.dataID}
+                message={paystack.message}
+                amount={paystack.amount}
+                setAmount={paystack.setAmount}
+            />
         </Flex>
-    )
+    );
 }

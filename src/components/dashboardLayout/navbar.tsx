@@ -13,8 +13,8 @@ export default function Navbar() {
 
     return (
         <Flex color={headerTextColor} w={"full"} h={"76px"} pos={['fixed', 'fixed', 'sticky', "sticky", "sticky"]} bgColor={mainBackgroundColor} zIndex={"10"} insetX={"0px"} top={"0px"} borderBottomColor={borderColor} borderBottomWidth={"1px"} alignItems={"center"} px={"6"} justifyContent={"space-between"}  >
-            {pathname?.includes("event") && (
-                <Text display={["none", "none", "none", "flex", "flex"]} fontSize={"24px"} fontWeight={"700"} >Chasescroll  <span style={{ color: primaryColor, marginLeft: "2px" }} >Versax</span></Text>
+            {(pathname?.includes("event") || pathname?.includes("kiosk")) && (
+                <Text display={["none", "none", "none", "flex", "flex"]} fontSize={"24px"} fontWeight={"700"} >Chasescroll  <span style={{ color: primaryColor, marginLeft: "4px" }} >Versax</span></Text>
             )}
             <Flex alignItems={"center"} gap={"2"} >
                 <Flex as={"button"} onClick={() => router?.push("/dashboard")} display={["flex", "flex", "flex", "none", "none"]} alignItems={"center"} gap={"2"} >

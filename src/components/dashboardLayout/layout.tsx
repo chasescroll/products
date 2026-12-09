@@ -6,14 +6,14 @@ import Navbar from "./navbar";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import BottomBar from "./bottomBar";
-import { useImage } from "@/helpers/store/useImagePicker";
-import useSearchStore from "@/helpers/store/useSearchData";
-import { useColorMode } from "../ui/color-mode";
+import { useImage } from "@/store/useImagePicker";
+import useSearchStore from "@/store/useSearchData";
+import { useColorMode } from "@/components/ui/color-mode";
 import useNotificationHook from "@/hooks/useNotificationHook";
 import useGetUser from "@/hooks/useGetUser";
-import { ModalLayout } from "../shared";
-import { IUser } from "@/helpers/models/user";
-import { LANDINGPAGE_URL } from "@/helpers/services/urls";
+import { useModal } from "@/store/useRootModalStore";
+import { IUser } from "@/types/user";
+import { LANDINGPAGE_URL } from "@/lib/legacyUrls";
 import Cookies from "js-cookie"
 import { Login } from "@/svg";
 
@@ -57,6 +57,59 @@ export default function DashboardLayout(
         window.location.href = `${LANDINGPAGE_URL}/logout`;
     }
 
+    useModal({
+        size: "xs",
+        open: frame ? false : show,
+        close: () => setShow(true),
+        children: (
+            <Flex
+                width={"100%"}
+                height={"100%"}
+                justifyContent={"center"}
+                gap={1}
+                rounded={"lg"}
+                flexDirection={"column"}
+                bgColor={mainBackgroundColor}
+                p={"6"}
+                position={"relative"}
+                zIndex={"50"}
+                alignItems={"center"}
+            >
+                <Flex
+                    width="60px"
+                    height={"60px"}
+                    borderRadius={"full"}
+                    justifyContent={"center"}
+                    bg="#df26263b"
+                    alignItems={"center"}
+                >
+                    <Login />
+                </Flex>
+                <Text fontSize={"24px"} mt={"4"} fontWeight={"600"} >
+                    Session Expired
+                </Text>
+                <Text fontSize={"sm"} textAlign={"center"} >Your session has expired. please log in again to continue</Text>
+                <Flex justifyContent={"center"} mt={4} roundedBottom={"lg"} gap={"3"} width={"100%"}>
+                    <Button
+                        borderColor={primaryColor}
+                        borderWidth={"1px"}
+                        rounded={"full"}
+                        _hover={{ backgroundColor: primaryColor }}
+                        bg={primaryColor}
+                        width="60%"
+                        fontWeight={"600"}
+                        cursor={"pointer"}
+                        height={"45px"}
+                        color="white"
+                        onClick={() => login()}
+                    >
+                        Login
+                    </Button>
+                </Flex>
+            </Flex>
+        ),
+    })
+
     return (
         <Flex w={"100vw"} h={"100vh"} color={headerTextColor} bgColor={mainBackgroundColor} >
             {!frame && (
@@ -91,53 +144,6 @@ export default function DashboardLayout(
                     <BottomBar count={count} />
                 )}
             </Flex> 
-            <ModalLayout size={"xs"} trigger={true} open={frame ? false : show} close={() => setShow(true)} >
-                <Flex
-                    width={"100%"}
-                    height={"100%"}
-                    justifyContent={"center"}
-                    gap={1}
-                    rounded={"lg"}
-                    flexDirection={"column"}
-                    bgColor={mainBackgroundColor}
-                    p={"6"}
-                    position={"relative"}
-                    zIndex={"50"}
-                    alignItems={"center"}
-                >
-                    <Flex
-                        width="60px"
-                        height={"60px"}
-                        borderRadius={"full"}
-                        justifyContent={"center"}
-                        bg="#df26263b"
-                        alignItems={"center"}
-                    >
-                        <Login />
-                    </Flex>
-                    <Text fontSize={"24px"} mt={"4"} fontWeight={"600"} >
-                        Session Expired
-                    </Text>
-                    <Text fontSize={"sm"} textAlign={"center"} >Your session has expired. please log in again to continue</Text>
-                    <Flex justifyContent={"center"} mt={4} roundedBottom={"lg"} gap={"3"} width={"100%"}>
-                        <Button
-                            borderColor={primaryColor}
-                            borderWidth={"1px"}
-                            rounded={"full"}
-                            _hover={{ backgroundColor: primaryColor }}
-                            bg={primaryColor}
-                            width="60%"
-                            fontWeight={"600"}
-                            cursor={"pointer"}
-                            height={"45px"}
-                            color="white"
-                            onClick={() => login()}
-                        >
-                            Login
-                        </Button>
-                    </Flex>
-                </Flex>
-            </ModalLayout>
         </Flex>
     )
 }

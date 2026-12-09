@@ -1,0 +1,212 @@
+"use client";
+import React, { useState } from "react";
+import { Box, Flex, Text } from "@chakra-ui/react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
+import { IoIosArrowBack } from "react-icons/io";
+import useCustomTheme from "@/hooks/useTheme";
+import { useFetchData } from "@/hooks/useFetchData";
+import { IAddress, IProduct } from "@/types/product";
+import { CustomButton, LoadingAnimation, ProductImageScroller } from "@/components/shared";
+import AddressManager from "@/features/kiosk/components/addressManager";
+import { API_ENDPOINTS, ROUTES } from "@/constants/urls";
+import httpService from "@/lib/httpService";
+import { toaster } from "@/components/ui/toaster";
+import usePayStack from "@/hooks/usePayStack";
+import { useDetails } from "@/store/useUserDetails";
+import { formatNumber } from "@/utils/numberFormat";
+import { capitalizeFLetter } from "@/utils/capitalLetter";
+
+export default function KioskProductCheckoutPage() {
+    const params = useParams();
+    const slug = String(params?.slug || "");
+    const query = useSearchParams();
+    const router = useRouter();
+
+    const qty = Math.max(1, Number(query?.get("qty") || 1));
+    const color = query?.get("color") || "";
+    const size = query?.get("size") || "";
+
+    const {
+        mainBackgroundColor,
+        secondaryBackgroundColor,
+        headerTextColor,
+        bodyTextColor,
+        primaryColor,
+        borderColor,
+    } = useCustomTheme();
+
+    const { userId } = useDetails((state) => state);
+    const [createdOrderId, setCreatedOrderId] = useState<string>("");
+    const { payForDonation } = usePayStack({
+        onSuccess: () => {
+            if (createdOrderId) {
+                router.push(ROUTES.KIOSK.ORDER_DETAIL(createdOrderId));
+            } else {
+                router.push(ROUTES.KIOSK.HUB("myorder"));
+            }
+        },
+    });
+
+    const [selectedAddress, setSelectedAddress] = useState<IAddress | null>(null);
+
+    const { data, isLoading } = useFetchData<any>({
+        name: `kiosk-checkout-product-${slug}`,
+        endpoint: API_ENDPOINTS.PRODUCTS.SEARCH,
+        params: { id: slug },
+        enable: Boolean(slug),
+    });
+
+    const product: IProduct | undefined = data?.content?.[0] || data;
+    const unitPrice =
+        product?.hasDiscount && Number(product?.discountPrice) > 0
+            ? Number(product.discountPrice)
+            : Number(product?.price || 0);
+    const total = unitPrice * qty;
+
+    const checkoutMutation = useMutation({
+        mutationFn: async () => {
+            if (!product || !selectedAddress) throw new Error("Missing details");
+            const orderRes = await httpService.post(API_ENDPOINTS.ORDERS.CREATE, {
+                productId: product.id,
+                userId,
+                vendorId: product?.creator?.userId,
+                quantity: qty,
+                total,
+                addressId: selectedAddress.id,
+                state: selectedAddress.state,
+                location: selectedAddress.location,
+                color: color || undefined,
+                size: size || undefined,
+            });
+            const createdOrder = orderRes?.data?.content || orderRes?.data;
+            const orderId = createdOrder?.id || product.id;
+            return { orderId };
+        },
+        onSuccess: ({ orderId }) => {
+            setCreatedOrderId(orderId);
+            payForDonation.mutate({
+                seller: product?.creator?.userId,
+                price: total,
+                currency: "NGN",
+                orderType: "ORDERS",
+                typeID: orderId,
+            });
+        },
+        onError: (err: any) => {
+            toaster.create({
+                title: err?.response?.data?.message || "Checkout failed",
+                type: "error",
+                closable: true,
+            });
+        },
+    });
+
+    return (
+        <Flex w={"full"} justifyContent={"center"} px={["4", "6", "8"]} py={"6"}>
+            <Flex w={"full"} maxW={"980px"} flexDir={"column"} gap={"6"}>
+                <Flex alignItems={"center"} gap={"3"}>
+                    <Flex
+                        as={"button"}
+                        onClick={() => router.back()}
+                        w={"38px"}
+                        h={"38px"}
+                        rounded={"full"}
+                        bgColor={secondaryBackgroundColor}
+                        alignItems={"center"}
+                        justifyContent={"center"}
+                        cursor={"pointer"}
+                    >
+                        <IoIosArrowBack size={"18px"} />
+                    </Flex>
+                    <Text fontSize={"22px"} fontWeight={"700"} color={headerTextColor}>
+                        Checkout & Shipping Address
+                    </Text>
+                </Flex>
+
+                <LoadingAnimation loading={isLoading}>
+                    <Flex gap={"6"} flexDir={["column", "column", "row"]}>
+                        <Box flex={"1.3"}>
+                            <AddressManager
+                                selectedAddressId={selectedAddress?.id || ""}
+                                onSelectAddress={setSelectedAddress}
+                            />
+                        </Box>
+
+                        {product && (
+                            <Flex
+                                flex={"0.9"}
+                                flexDir={"column"}
+                                gap={"4"}
+                                p={"5"}
+                                rounded={"24px"}
+                                borderWidth={"1px"}
+                                borderColor={borderColor}
+                                bgColor={mainBackgroundColor}
+                                h={"fit-content"}
+                                shadow={"sm"}
+                            >
+                                <Text fontSize={"16px"} fontWeight={"700"} color={headerTextColor}>
+                                    Order Summary
+                                </Text>
+                                <ProductImageScroller
+                                    images={product.images}
+                                    height={"160px"}
+                                    objectFit={"cover"}
+                                    rounded={"16px"}
+                                />
+                                <Flex flexDir={"column"} gap={"1.5"} fontSize={"13px"}>
+                                    <Text fontSize={"15px"} fontWeight={"700"} color={headerTextColor}>
+                                        {capitalizeFLetter(product.name)}
+                                    </Text>
+                                    <Flex justifyContent={"space-between"}>
+                                        <Text color={bodyTextColor}>Quantity</Text>
+                                        <Text fontWeight={"600"}>{qty}</Text>
+                                    </Flex>
+                                    {color && (
+                                        <Flex justifyContent={"space-between"}>
+                                            <Text color={bodyTextColor}>Color</Text>
+                                            <Text fontWeight={"600"}>{color}</Text>
+                                        </Flex>
+                                    )}
+                                    {size && (
+                                        <Flex justifyContent={"space-between"}>
+                                            <Text color={bodyTextColor}>Size</Text>
+                                            <Text fontWeight={"600"}>{size}</Text>
+                                        </Flex>
+                                    )}
+                                    <Flex
+                                        justifyContent={"space-between"}
+                                        pt={"3"}
+                                        mt={"2"}
+                                        borderTopWidth={"1px"}
+                                        borderColor={borderColor}
+                                    >
+                                        <Text fontSize={"15px"} fontWeight={"700"}>
+                                            Total
+                                        </Text>
+                                        <Text fontSize={"18px"} fontWeight={"800"} color={primaryColor}>
+                                            {formatNumber(total)}
+                                        </Text>
+                                    </Flex>
+                                </Flex>
+
+                                <CustomButton
+                                    text={`Pay ${formatNumber(total)}`}
+                                    height={"48px"}
+                                    borderRadius={"full"}
+                                    isLoading={
+                                        checkoutMutation.isPending ||
+                                        payForDonation.isPending
+                                    }
+                                    disable={!selectedAddress}
+                                    onClick={() => checkoutMutation.mutate()}
+                                />
+                            </Flex>
+                        )}
+                    </Flex>
+                </LoadingAnimation>
+            </Flex>
+        </Flex>
+    );
+}

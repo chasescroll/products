@@ -1,13 +1,14 @@
+"use client";
 import useCustomTheme from "@/hooks/useTheme";
 import { HomeIcon, Login, UsersIcon } from "@/svg";
 import { KisokIcon, SidebarWalletIcon, NotificationIcon } from "@/svg/sidebarIcons";
 import { Button, Flex, Link, Text } from "@chakra-ui/react";
 import { usePathname, useRouter } from "next/navigation";
-import { ModalLayout, UserImage } from "../shared";
-import { useDetails } from "@/helpers/store/useUserDetails";
-import { DASHBOARDPAGE_URL, LANDINGPAGE_URL } from "@/helpers/services/urls";
+import { UserImage } from "@/components/shared";
+import { useDetails } from "@/store/useUserDetails";
+import { DASHBOARDPAGE_URL, LANDINGPAGE_URL } from "@/lib/legacyUrls";
 import Cookies from "js-cookie"
-import { useColorMode } from "../ui/color-mode";
+import { useColorMode } from "@/components/ui/color-mode";
 import useGetUser from "@/hooks/useGetUser";
 
 export default function BottomBar({count} : {count: string}) {
