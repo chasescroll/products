@@ -168,11 +168,22 @@ export function BookingDetailsModalContent({
         status === "CANCELLED" ||
         status === "REJECTED" ||
         Boolean(booking.isCompleted);
-    const canMarkDone =
+    const hasVendorMarkedDone =
+        status === "AWAITING_CONFIRMATION" ||
+        Boolean(booking.vendorMarkedDone) ||
+        Boolean(booking.isVendorMarkedAsDone);
+    const isInProgress =
         !isFinished &&
-        (Boolean(booking.hasPaid) ||
-            status === "IN_PROGRESS" ||
-            status === "AWAITING_CONFIRMATION");
+        !hasVendorMarkedDone &&
+        (status === "IN_PROGRESS" || Boolean(booking.hasPaid));
+    const bookingDateRaw =
+        booking.startDate ?? booking.date ?? booking.createdDate;
+    const bookingDateVal =
+        bookingDateRaw &&
+        typeof bookingDateRaw === "object" &&
+        "millis" in bookingDateRaw
+            ? bookingDateRaw.millis
+            : bookingDateRaw;
 
     const handleCopyId = () => {
         if (!booking.id) return;
@@ -297,7 +308,7 @@ export function BookingDetailsModalContent({
                     <FiCalendar size={13} />
                     <Text fontSize={"12px"} fontWeight={"600"}>
                         Booking date ·{" "}
-                        {moment(booking.date || booking.createdDate).format("ddd, D MMM YYYY")}
+                        {moment(bookingDateVal).format("ddd, D MMM YYYY")}
                     </Text>
                 </Flex>
             </Flex>
@@ -681,65 +692,65 @@ export function BookingDetailsModalContent({
                     />
                 )}
 
-                {canMarkDone &&
-                    (vendor && status === "AWAITING_CONFIRMATION" ? (
-                        <Flex
-                            w={"full"}
-                            h={"42px"}
-                            rounded={"full"}
-                            bgColor={"#EEF2FF"}
-                            color={"#5D70F9"}
-                            alignItems={"center"}
-                            justifyContent={"center"}
-                            fontSize={"13px"}
-                            fontWeight={"600"}
-                        >
-                            Waiting for client to mark as done
-                        </Flex>
-                    ) : booking.hasPaid ? (
-                        <CustomButton
-                            text={vendor ? "Mark as Done" : "Mark as Done"}
-                            width={"full"}
-                            backgroundColor={"#10B981"}
-                            color={"white"}
-                            borderRadius={"full"}
-                            height={"44px"}
-                            fontSize={"13px"}
-                            isLoading={isMarkingDone}
-                            onClick={onMarkDone}
-                        />
-                    ) : (
-                        <Grid templateColumns={"repeat(2, minmax(0, 1fr))"} gap={"3"} w={"full"}>
-                            <CustomButton
-                                text={"Cancel"}
-                                width={"full"}
-                                minW={"0"}
-                                backgroundColor={"transparent"}
-                                color={"#DC2626"}
-                                borderWidth={"1px"}
-                                borderColor={"#FECACA"}
-                                borderRadius={"full"}
-                                height={"44px"}
-                                fontSize={"13px"}
-                                isLoading={isCancelling}
-                                disable={isMarkingDone}
-                                onClick={onCancel}
-                            />
-                            <CustomButton
-                                text={"Mark as Done"}
-                                width={"full"}
-                                minW={"0"}
-                                backgroundColor={"#10B981"}
-                                color={"white"}
-                                borderRadius={"full"}
-                                height={"44px"}
-                                fontSize={"13px"}
-                                isLoading={isMarkingDone}
-                                disable={isCancelling}
-                                onClick={onMarkDone}
-                            />
-                        </Grid>
-                    ))}
+                {vendor && isInProgress && (
+                    <CustomButton
+                        text={"Mark as Done"}
+                        width={"full"}
+                        backgroundColor={"#10B981"}
+                        color={"white"}
+                        borderRadius={"full"}
+                        height={"44px"}
+                        fontSize={"13px"}
+                        isLoading={isMarkingDone}
+                        onClick={onMarkDone}
+                    />
+                )}
+
+                {vendor && hasVendorMarkedDone && !isFinished && (
+                    <Flex
+                        w={"full"}
+                        h={"42px"}
+                        rounded={"full"}
+                        bgColor={"#EEF2FF"}
+                        color={"#5D70F9"}
+                        alignItems={"center"}
+                        justifyContent={"center"}
+                        fontSize={"13px"}
+                        fontWeight={"600"}
+                    >
+                        Waiting for client approval
+                    </Flex>
+                )}
+
+                {!vendor && isInProgress && (
+                    <Flex
+                        w={"full"}
+                        h={"42px"}
+                        rounded={"full"}
+                        bgColor={"#EEF2FF"}
+                        color={"#4F46E5"}
+                        alignItems={"center"}
+                        justifyContent={"center"}
+                        fontSize={"13px"}
+                        fontWeight={"600"}
+                    >
+                        In Progress — Waiting for vendor to complete
+                    </Flex>
+                )}
+
+                {!vendor && hasVendorMarkedDone && !isFinished && (
+                    <CustomButton
+                        text={"Approve Completion"}
+                        width={"full"}
+                        backgroundColor={"#10B981"}
+                        color={"white"}
+                        borderRadius={"full"}
+                        height={"44px"}
+                        fontSize={"13px"}
+                        isLoading={isMarkingDone}
+                        onClick={onMarkDone}
+                    />
+                )}
                 {!vendor &&
                     (status === "COMPLETED" ||
                         status === "COMPLETED_WITH_ISSUE" ||

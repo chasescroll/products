@@ -39,7 +39,7 @@ export default function MyEvent() {
                             h={"full"}
                             ref={results.length === i + 1 ? ref : undefined}
                         >
-                            <EventCard event={event} />
+                            <EventCard event={event} isMyEvent />
                         </GridItem>
                     ))}
                 </Grid>

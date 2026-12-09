@@ -7,6 +7,7 @@ import Cookies from "js-cookie";
 import {
     FiArrowRight,
     FiChevronRight,
+    FiEdit2,
     FiHeart,
     FiMapPin,
     FiShoppingBag,
@@ -17,7 +18,8 @@ import { BsShieldFillCheck } from "react-icons/bs";
 import { IEventType } from "@/types/event";
 import useCustomTheme from "@/hooks/useTheme";
 import { useColorMode } from "@/components/ui/color-mode";
-import { UserImage } from "@/components/shared";
+import { DeleteBtn, UserImage } from "@/components/shared";
+import { useDetails } from "@/store/useUserDetails";
 import { SaveEventBtn } from "@/features/eventDetails/components";
 import { assetUrl, EXTERNAL_LINKS, ROUTES } from "@/constants/urls";
 import { capitalizeFLetter } from "@/utils/capitalLetter";
@@ -30,6 +32,7 @@ import {
 export interface EventCardProps {
     event: IEventType;
     draft?: boolean;
+    isMyEvent?: boolean;
 }
 
 function HighlightIcon({ kind }: { kind: EventHighlightKind }) {
@@ -38,8 +41,13 @@ function HighlightIcon({ kind }: { kind: EventHighlightKind }) {
     return <FiHeart size={14} color="white" fill="white" />;
 }
 
-export default function EventCard({ event, draft = false }: EventCardProps) {
+export default function EventCard({
+    event,
+    draft = false,
+    isMyEvent = false,
+}: EventCardProps) {
     const router = useRouter();
+    const { userId } = useDetails((state) => state);
     const {
         primaryColor,
         mainBackgroundColor,
@@ -203,26 +211,84 @@ export default function EventCard({ event, draft = false }: EventCardProps) {
                     </Box>
                 )}
 
+                {/* Top-Right Owner Actions (Edit + Trash Bin) for My Events & Drafts */}
+                {!frame &&
+                    (draft ||
+                        (isMyEvent &&
+                            (event?.isOrganizer ||
+                                event?.createdBy?.userId === userId))) && (
+                        <Flex
+                            pos={"absolute"}
+                            top={"12px"}
+                            right={"12px"}
+                            zIndex={"3"}
+                            gap={"2"}
+                            alignItems={"center"}
+                            bgColor={"rgba(0,0,0,0.55)"}
+                            backdropFilter={"blur(8px)"}
+                            px={"2.5"}
+                            py={"1.5"}
+                            rounded={"full"}
+                            onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                        >
+                            <Flex
+                                as={"button"}
+                                aria-label={draft ? "Edit draft" : "Edit event"}
+                                onClick={() =>
+                                    router.push(
+                                        draft
+                                            ? ROUTES.EVENTS.DRAFT(event?.id)
+                                            : ROUTES.EVENTS.EDIT(event?.id)
+                                    )
+                                }
+                                w={"24px"}
+                                h={"24px"}
+                                alignItems={"center"}
+                                justifyContent={"center"}
+                                color={"white"}
+                                cursor={"pointer"}
+                                _hover={{ color: primaryColor }}
+                            >
+                                <FiEdit2 size={"14px"} />
+                            </Flex>
+                            <DeleteBtn
+                                id={event?.id}
+                                name={event?.eventName || "Event"}
+                                isOrganizer={true}
+                                draft={draft}
+                                isEvent={!draft}
+                                inline
+                            />
+                        </Flex>
+                    )}
+
                 {/* Top-Right Bookmark Button */}
-                {!draft && !frame && !isPastEvent && (
-                    <Flex
-                        pos={"absolute"}
-                        top={"12px"}
-                        right={"12px"}
-                        zIndex={"2"}
-                        w={"36px"}
-                        h={"36px"}
-                        rounded={"full"}
-                        bgColor={"rgba(255, 255, 255, 0.92)"}
-                        backdropFilter={"blur(6px)"}
-                        alignItems={"center"}
-                        justifyContent={"center"}
-                        shadow={"xs"}
-                        onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                    >
-                        <SaveEventBtn event={event} size={"17"} color={"#111827"} />
-                    </Flex>
-                )}
+                {!draft &&
+                    !frame &&
+                    !isPastEvent &&
+                    !(
+                        isMyEvent &&
+                        (event?.isOrganizer ||
+                            event?.createdBy?.userId === userId)
+                    ) && (
+                        <Flex
+                            pos={"absolute"}
+                            top={"12px"}
+                            right={"12px"}
+                            zIndex={"2"}
+                            w={"36px"}
+                            h={"36px"}
+                            rounded={"full"}
+                            bgColor={"rgba(255, 255, 255, 0.92)"}
+                            backdropFilter={"blur(6px)"}
+                            alignItems={"center"}
+                            justifyContent={"center"}
+                            shadow={"xs"}
+                            onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                        >
+                            <SaveEventBtn event={event} size={"17"} color={"#111827"} />
+                        </Flex>
+                    )}
 
                 {/* Bottom-Left White Date Card */}
                 {startMoment && startMoment.isValid() && (

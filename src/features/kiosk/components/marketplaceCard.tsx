@@ -10,6 +10,7 @@ import { capitalizeFLetter } from "@/utils/capitalLetter";
 import { formatNumber } from "@/utils/numberFormat";
 import { DeleteBtn, ShareLink } from "@/components/shared";
 import { ShareType } from "@/types/share";
+import { textLimit } from "@/utils/textlimit";
 
 interface MarketplaceCardProps {
     id: string;
@@ -213,16 +214,15 @@ export default function MarketplaceCard({
                             </Flex>
                         )}
                         {isOwner && deleteType && (
-                            <Box pos={"relative"} w={"24px"} h={"24px"}>
-                                <DeleteBtn
-                                    id={id}
-                                    name={title}
-                                    isOrganizer={true}
-                                    isProduct={deleteType === "product"}
-                                    isRental={deleteType === "rental"}
-                                    isServices={deleteType === "service"}
-                                />
-                            </Box>
+                            <DeleteBtn
+                                id={id}
+                                name={title}
+                                isOrganizer={true}
+                                isProduct={deleteType === "product"}
+                                isRental={deleteType === "rental"}
+                                isServices={deleteType === "service"}
+                                inline
+                            />
                         )}
                     </Flex>
                 )}
@@ -260,7 +260,7 @@ export default function MarketplaceCard({
                                     letterSpacing={"0.3px"}
                                 >
                                     {capitalizeFLetter(
-                                        category.replaceAll("_", " ")
+                                        textLimit(category.replaceAll("_", " "), 30)
                                     )}
                                 </Text>
                             </Box>
