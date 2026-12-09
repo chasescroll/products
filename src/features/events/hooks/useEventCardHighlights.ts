@@ -70,7 +70,7 @@ export function useEventCardHighlights(event: IEventType, disabled = false) {
     const hasPr = useMemo(() => {
         if (disabled) return false;
         const affiliates = event?.affiliates;
-        if (Array.isArray(affiliates) && affiliates.length > 0) {
+        if (Array.isArray(affiliates) && affiliates.length > 0 && affiliates[0].percent) {
             return affiliates.some(
                 (a) =>
                     Number(a?.percent) > 0 ||
@@ -126,7 +126,7 @@ export function useEventCardHighlights(event: IEventType, disabled = false) {
         if (hasPr) {
             list.push({
                 kind: "pr",
-                title: "PR available",
+                title: "PR needed",
                 subtext: "Right now",
                 ctaLabel: "Apply",
                 bg: "#ECFDF5",

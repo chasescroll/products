@@ -110,22 +110,43 @@ export default function ServiceDetailPage() {
                             <Flex gap={"8"} flexDir={["column", "column", "row"]}>
                                 <Flex flex={"1.1"} flexDir={"column"} gap={"3"}>
                                     <Box
+                                        pos={"relative"}
                                         w={"full"}
-                                        h={["280px", "360px", "440px"]}
+                                        h={["300px", "380px", "460px"]}
                                         rounded={"24px"}
                                         overflow={"hidden"}
                                         bgColor={secondaryBackgroundColor}
                                         borderWidth={"1px"}
                                         borderColor={borderColor}
+                                        display={"flex"}
+                                        alignItems={"center"}
+                                        justifyContent={"center"}
                                     >
                                         {images[activeImg] && (
-                                            <Image
-                                                src={resolveSrc(images[activeImg])}
-                                                alt={service.name}
-                                                w={"full"}
-                                                h={"full"}
-                                                objectFit={"cover"}
-                                            />
+                                            <>
+                                                <Image
+                                                    src={resolveSrc(images[activeImg])}
+                                                    alt={""}
+                                                    aria-hidden={true}
+                                                    pos={"absolute"}
+                                                    inset={"0"}
+                                                    w={"full"}
+                                                    h={"full"}
+                                                    objectFit={"cover"}
+                                                    filter={"blur(24px)"}
+                                                    transform={"scale(1.1)"}
+                                                    opacity={0.28}
+                                                />
+                                                <Image
+                                                    src={resolveSrc(images[activeImg])}
+                                                    alt={service.name}
+                                                    pos={"relative"}
+                                                    zIndex={1}
+                                                    w={"full"}
+                                                    h={"full"}
+                                                    objectFit={"contain"}
+                                                />
+                                            </>
                                         )}
                                     </Box>
                                     {images.length > 1 && (
