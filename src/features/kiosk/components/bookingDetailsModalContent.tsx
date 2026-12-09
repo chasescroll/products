@@ -184,8 +184,8 @@ export function BookingDetailsModalContent({
         booking.startDate ?? booking.date ?? booking.createdDate;
     const bookingDateVal =
         bookingDateRaw &&
-        typeof bookingDateRaw === "object" &&
-        "millis" in bookingDateRaw
+            typeof bookingDateRaw === "object" &&
+            "millis" in bookingDateRaw
             ? bookingDateRaw.millis
             : bookingDateRaw;
 
@@ -744,7 +744,7 @@ export function BookingDetailsModalContent({
 
                 {!vendor && hasVendorMarkedDone && !isFinished && (
                     <CustomButton
-                        text={"Mark as Done"}
+                        text={"Approved"}
                         width={"full"}
                         backgroundColor={"#10B981"}
                         color={"white"}
