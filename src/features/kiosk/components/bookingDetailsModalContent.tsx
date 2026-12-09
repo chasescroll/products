@@ -744,7 +744,7 @@ export function BookingDetailsModalContent({
 
                 {!vendor && hasVendorMarkedDone && !isFinished && (
                     <CustomButton
-                        text={"Approved"}
+                        text={"Approve"}
                         width={"full"}
                         backgroundColor={"#10B981"}
                         color={"white"}
