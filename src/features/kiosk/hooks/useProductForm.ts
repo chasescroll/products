@@ -13,6 +13,62 @@ import { kioskQueryKeys } from "../api/queryKeys";
 import { normalizeCategoryList, toCategoryOptions } from "../utils";
 import type { MapLocationValue } from "../components/mapLocationPicker";
 
+export const DEFAULT_PRODUCT_COLORS: Array<{ label: string; color: string }> = [
+    { label: "Black", color: "#000000" },
+    { label: "White", color: "#FFFFFF" },
+    { label: "Red", color: "#EF4444" },
+    { label: "Blue", color: "#3B82F6" },
+    { label: "Green", color: "#22C55E" },
+    { label: "Yellow", color: "#EAB308" },
+    { label: "Orange", color: "#F97316" },
+    { label: "Purple", color: "#A855F7" },
+    { label: "Pink", color: "#EC4899" },
+    { label: "Brown", color: "#92400E" },
+    { label: "Gray", color: "#6B7280" },
+    { label: "Gold", color: "#D4AF37" },
+];
+
+export const DEFAULT_PRODUCT_SIZES: string[] = [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL",
+    "One Size",
+];
+
+const HEX_COLOR_REGEX = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
+
+export type ProductFormField =
+    | "images"
+    | "name"
+    | "category"
+    | "price"
+    | "quantity"
+    | "location"
+    | "phone"
+    | "email"
+    | "discountPrice"
+    | "description";
+
+export type ProductFormErrors = Partial<Record<ProductFormField, string>>;
+
+const PRODUCT_FIELD_ORDER: ProductFormField[] = [
+    "images",
+    "name",
+    "category",
+    "price",
+    "quantity",
+    "location",
+    "phone",
+    "email",
+    "discountPrice",
+    "description",
+];
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function useProductForm(editId?: string | null) {
     const router = useRouter();
     const queryClient = useQueryClient();
@@ -27,9 +83,27 @@ export function useProductForm(editId?: string | null) {
     } = useProductStore((s) => s);
 
     const [colorInput, setColorInput] = useState("");
+    const [colorCode, setColorCode] = useState("#5D70F9");
+    const [colorWarning, setColorWarning] = useState("");
     const [sizeInput, setSizeInput] = useState("");
+    const [sizeWarning, setSizeWarning] = useState("");
     const [phone, setPhone] = useState("");
     const [email, setEmail] = useState("");
+    const [errors, setErrors] = useState<ProductFormErrors>({});
+
+    const clearFieldError = (...fields: ProductFormField[]) => {
+        setErrors((prev) => {
+            let changed = false;
+            const next = { ...prev };
+            for (const f of fields) {
+                if (next[f]) {
+                    delete next[f];
+                    changed = true;
+                }
+            }
+            return changed ? next : prev;
+        });
+    };
 
     const { data: rawCategories } = useQuery({
         queryKey: kioskQueryKeys.productCategories(),
@@ -67,7 +141,11 @@ export function useProductForm(editId?: string | null) {
             images: existingProduct.images || [],
             price: existingProduct.price ?? "",
             category: existingProduct.category || "",
-            quantity: existingProduct.quantity ?? 1,
+            quantity:
+                existingProduct.quantity !== undefined &&
+                existingProduct.quantity !== null
+                    ? String(existingProduct.quantity)
+                    : "",
             hasDiscount: Boolean(existingProduct.hasDiscount),
             discountPrice: existingProduct.discountPrice ?? "",
             color: existingProduct.color || [],
@@ -137,49 +215,197 @@ export function useProductForm(editId?: string | null) {
                 ...loc,
             },
         });
+        clearFieldError("location");
     };
 
-    const addTag = (field: "color" | "size", value: string) => {
+    const toggleDefaultColor = (preset: { label: string; color: string }) => {
+        setColorWarning("");
+        const colors = useProductStore.getState().productdata.color || [];
+        const exists = colors.some(
+            (c) => c.label.toLowerCase() === preset.label.toLowerCase()
+        );
+        if (exists) {
+            updateProduct({
+                color: colors.filter(
+                    (c) => c.label.toLowerCase() !== preset.label.toLowerCase()
+                ),
+            });
+        } else {
+            updateProduct({
+                color: [...colors, { label: preset.label, color: preset.color }],
+            });
+        }
+    };
+
+    const toggleDefaultSize = (presetSize: string) => {
+        setSizeWarning("");
+        const sizes = useProductStore.getState().productdata.size || [];
+        const exists = sizes.some(
+            (s) => s.toLowerCase() === presetSize.toLowerCase()
+        );
+        if (exists) {
+            updateProduct({
+                size: sizes.filter(
+                    (s) => s.toLowerCase() !== presetSize.toLowerCase()
+                ),
+            });
+        } else {
+            updateProduct({
+                size: [...sizes, presetSize],
+            });
+        }
+    };
+
+    const addTag = (
+        field: "color" | "size",
+        value: string,
+        customColorHex?: string
+    ) => {
         const trimmed = value.trim();
         if (!trimmed) return;
+        const latest = useProductStore.getState().productdata;
         if (field === "color") {
-            const colors = productdata.color || [];
-            if (!colors.some((c) => c.label.toLowerCase() === trimmed.toLowerCase())) {
-                updateProduct({
-                    color: [...colors, { label: trimmed, color: trimmed }],
+            const normalized = trimmed.toLowerCase();
+            const colors = latest.color || [];
+            const inDefaults = DEFAULT_PRODUCT_COLORS.some(
+                (c) => c.label.toLowerCase() === normalized
+            );
+            const inSelected = colors.some(
+                (c) => c.label.toLowerCase() === normalized
+            );
+            if (inDefaults || inSelected) {
+                const msg = inSelected
+                    ? `"${trimmed}" is already selected.`
+                    : `"${trimmed}" already exists in default colors — tap it above to select.`;
+                setColorWarning(msg);
+                toaster.create({
+                    title: msg,
+                    type: "warning",
+                    closable: true,
                 });
+                return;
             }
+            const hex = (customColorHex || colorCode || "#5D70F9").trim();
+            if (!HEX_COLOR_REGEX.test(hex)) {
+                const msg = "Please select a valid color hex code (e.g. #5D70F9).";
+                setColorWarning(msg);
+                toaster.create({
+                    title: msg,
+                    type: "warning",
+                    closable: true,
+                });
+                return;
+            }
+            setColorWarning("");
+            updateProduct({
+                color: [...colors, { label: trimmed, color: hex.toUpperCase() }],
+            });
             setColorInput("");
         } else {
-            const sizes = productdata.size || [];
-            if (!sizes.includes(trimmed)) {
-                updateProduct({ size: [...sizes, trimmed] });
+            const normalized = trimmed.toLowerCase();
+            const sizes = latest.size || [];
+            const inSelected = sizes.some(
+                (s) => s.toLowerCase() === normalized
+            );
+            const inDefaults = DEFAULT_PRODUCT_SIZES.some(
+                (s) => s.toLowerCase() === normalized
+            );
+            if (inSelected || inDefaults) {
+                const msg = inSelected
+                    ? `Size "${trimmed}" is already selected.`
+                    : `Size "${trimmed}" already exists in default sizes — tap it above to select.`;
+                setSizeWarning(msg);
+                toaster.create({
+                    title: msg,
+                    type: "warning",
+                    closable: true,
+                });
+                return;
             }
+            setSizeWarning("");
+            updateProduct({ size: [...sizes, trimmed] });
             setSizeInput("");
         }
     };
 
     const removeTag = (field: "color" | "size", value: string) => {
+        const latest = useProductStore.getState().productdata;
         if (field === "color") {
             updateProduct({
-                color: (productdata.color || []).filter((c) => c.label !== value),
+                color: (latest.color || []).filter((c) => c.label !== value),
             });
         } else {
             updateProduct({
-                size: (productdata.size || []).filter((item) => item !== value),
+                size: (latest.size || []).filter((item) => item !== value),
             });
         }
     };
 
+    const validateForm = (): ProductFormErrors => {
+        const nextErrors: ProductFormErrors = {};
+        if (image.length === 0 && (productdata.images || []).length === 0) {
+            nextErrors.images = "Please upload at least one product image";
+        }
+        if (!productdata.name.trim()) {
+            nextErrors.name = "Product name is required";
+        }
+        if (!productdata.category) {
+            nextErrors.category = "Please select a category";
+        }
+        if (!(Number(productdata.price) > 0)) {
+            nextErrors.price = "Price must be greater than 0";
+        }
+        if (
+            productdata.quantity === "" ||
+            productdata.quantity === null ||
+            productdata.quantity === undefined
+        ) {
+            nextErrors.quantity = "Stock quantity is required";
+        } else if (Number(productdata.quantity) < 1) {
+            nextErrors.quantity = "Stock quantity must be at least 1";
+        }
+        const loc = productdata.location || {};
+        if (!loc.locationDetails?.trim() && !loc.state?.trim()) {
+            nextErrors.location = "Please select a pickup / store location";
+        }
+        if (email.trim() && !EMAIL_REGEX.test(email.trim())) {
+            nextErrors.email = "Please enter a valid email address";
+        }
+        if (productdata.hasDiscount) {
+            const disc = Number(productdata.discountPrice);
+            if (!(disc > 0)) {
+                nextErrors.discountPrice = "Discount price must be greater than 0";
+            } else if (disc >= Number(productdata.price)) {
+                nextErrors.discountPrice =
+                    "Discount price must be less than the regular price";
+            }
+        }
+        if (!productdata.description.trim()) {
+            nextErrors.description = "Please enter a product description";
+        }
+        return nextErrors;
+    };
+
+    const scrollToFirstError = (nextErrors: ProductFormErrors) => {
+        if (typeof document === "undefined") return;
+        const firstField = PRODUCT_FIELD_ORDER.find((field) =>
+            Boolean(nextErrors[field])
+        );
+        if (!firstField) return;
+        const el = document.querySelector(`[data-field="${firstField}"]`);
+        if (el && typeof el.scrollIntoView === "function") {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+    };
+
     const handleSubmit = async () => {
-        if (!productdata.name.trim() || !productdata.price || !productdata.category) {
-            toaster.create({
-                title: "Name, price, and category are required",
-                type: "warning",
-                closable: true,
-            });
+        const nextErrors = validateForm();
+        if (Object.keys(nextErrors).length > 0) {
+            setErrors(nextErrors);
+            scrollToFirstError(nextErrors);
             return;
         }
+        setErrors({});
         const userId =
             storeUserId ||
             (typeof window !== "undefined" ? localStorage.getItem("user_id") || "" : "");
@@ -239,8 +465,20 @@ export function useProductForm(editId?: string | null) {
         setEmail,
         colorInput,
         setColorInput,
+        colorCode,
+        setColorCode,
+        colorWarning,
+        setColorWarning,
         sizeInput,
         setSizeInput,
+        sizeWarning,
+        setSizeWarning,
+        defaultColors: DEFAULT_PRODUCT_COLORS,
+        defaultSizes: DEFAULT_PRODUCT_SIZES,
+        toggleDefaultColor,
+        toggleDefaultSize,
+        errors,
+        clearFieldError,
         categoryOptions,
         stateOptions,
         loadingEdit,

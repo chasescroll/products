@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Flex, Grid, Spinner } from "@chakra-ui/react";
+import { Box, Flex, Grid, Spinner, Text } from "@chakra-ui/react";
 import useCustomTheme from "@/hooks/useTheme";
 import {
     CustomButton,
@@ -15,6 +15,15 @@ import { useRentalForm } from "../hooks/useRentalForm";
 
 export interface RentalFormProps {
     editId?: string | null;
+}
+
+function FieldError({ message }: { message?: string }) {
+    if (!message) return null;
+    return (
+        <Text fontSize={"12px"} fontWeight={"500"} color={"#DC2626"} mt={"1.5"}>
+            {message}
+        </Text>
+    );
 }
 
 export function RentalForm({ editId }: RentalFormProps) {
@@ -36,6 +45,8 @@ export function RentalForm({ editId }: RentalFormProps) {
         setDailyPrice,
         hourlyPrice,
         setHourlyPrice,
+        errors,
+        clearFieldError,
         categoryOptions,
         frequencyOptions,
         loadingEdit,
@@ -60,78 +71,136 @@ export function RentalForm({ editId }: RentalFormProps) {
             onBack={handleBack}
         >
             <Flex flexDir={"column"} gap={"5"}>
-                <ProductImagePicker
-                    files={image}
-                    onFilesChange={updateImage}
-                    existingImages={rentaldata.images}
-                    onExistingImagesChange={(imgs) => updateRental({ images: imgs })}
-                />
+                <Box data-field={"images"}>
+                    <ProductImagePicker
+                        files={image}
+                        onFilesChange={(files) => {
+                            updateImage(files);
+                            if (files.length > 0) clearFieldError("images");
+                        }}
+                        existingImages={rentaldata.images}
+                        onExistingImagesChange={(imgs) => {
+                            updateRental({ images: imgs });
+                            if (imgs.length > 0) clearFieldError("images");
+                        }}
+                    />
+                    <FieldError message={errors.images} />
+                </Box>
 
-                <CustomInput
-                    label={"Rental Name *"}
-                    value={rentaldata.name}
-                    onValueChange={(val) => updateRental({ name: val })}
-                    placeholder={"e.g. Full PA Concert Sound System"}
-                />
+                <Box data-field={"name"}>
+                    <CustomInput
+                        label={"Rental Name *"}
+                        value={rentaldata.name}
+                        onValueChange={(val) => {
+                            updateRental({ name: val });
+                            clearFieldError("name");
+                        }}
+                        placeholder={"e.g. Full PA Concert Sound System"}
+                    />
+                    <FieldError message={errors.name} />
+                </Box>
 
                 <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
-                    <CustomSelect
-                        label={"Category *"}
-                        value={rentaldata.category}
-                        onChange={(val) => updateRental({ category: val })}
-                        options={categoryOptions}
-                        placeholder={"Select category"}
-                    />
-                    <CustomSelect
-                        label={"Billing Frequency"}
-                        value={rentaldata.frequency}
-                        onChange={(val) => updateRental({ frequency: val })}
-                        options={frequencyOptions}
-                    />
+                    <Box data-field={"category"}>
+                        <CustomSelect
+                            label={"Category *"}
+                            value={rentaldata.category}
+                            onChange={(val) => {
+                                updateRental({ category: val });
+                                clearFieldError("category");
+                            }}
+                            options={categoryOptions}
+                            placeholder={"Select category"}
+                        />
+                        <FieldError message={errors.category} />
+                    </Box>
+                    <Box data-field={"frequency"}>
+                        <CustomSelect
+                            label={"Billing Frequency *"}
+                            value={rentaldata.frequency}
+                            onChange={(val) => {
+                                updateRental({ frequency: val });
+                                clearFieldError(
+                                    "frequency",
+                                    "dailyPrice",
+                                    "hourlyPrice"
+                                );
+                            }}
+                            options={frequencyOptions}
+                        />
+                        <FieldError message={errors.frequency} />
+                    </Box>
                 </Grid>
 
-
-                <Flex flexDir={"row"} gap={"4"}>
-                    {(rentaldata.frequency === "BOTH" || rentaldata.frequency === "DAILY") && (
-                        <Flex w={"full"} >
+                <Grid
+                    templateColumns={
+                        rentaldata.frequency === "BOTH"
+                            ? ["1fr", "1fr 1fr"]
+                            : "1fr"
+                    }
+                    gap={"4"}
+                >
+                    {(rentaldata.frequency === "BOTH" ||
+                        rentaldata.frequency === "DAILY") && (
+                        <Box data-field={"dailyPrice"} w={"full"}>
                             <CustomInput
-                                label={"Daily Price (NGN)"}
+                                label={"Daily Price (NGN) *"}
                                 type={"number"}
                                 value={dailyPrice}
-                                onValueChange={setDailyPrice}
+                                onValueChange={(val) => {
+                                    setDailyPrice(val);
+                                    clearFieldError("dailyPrice");
+                                }}
                                 placeholder={"0"}
                             />
-                        </Flex>
+                            <FieldError message={errors.dailyPrice} />
+                        </Box>
                     )}
-                    {(rentaldata.frequency === "BOTH" || rentaldata.frequency === "HOURLY") && (
-                        <Flex w={"full"} >
+                    {(rentaldata.frequency === "BOTH" ||
+                        rentaldata.frequency === "HOURLY") && (
+                        <Box data-field={"hourlyPrice"} w={"full"}>
                             <CustomInput
-                                label={"Hourly Price (NGN)"}
+                                label={"Hourly Price (NGN) *"}
                                 type={"number"}
                                 value={hourlyPrice}
-                                onValueChange={setHourlyPrice}
+                                onValueChange={(val) => {
+                                    setHourlyPrice(val);
+                                    clearFieldError("hourlyPrice");
+                                }}
                                 placeholder={"0"}
                             />
-                        </Flex>
+                            <FieldError message={errors.hourlyPrice} />
+                        </Box>
                     )}
-                </Flex>
+                </Grid>
+
                 <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
-                    <CustomInput
-                        label={"Max Rental Days"}
-                        type={"number"}
-                        value={rentaldata.maximiumNumberOfDays}
-                        onValueChange={(val) =>
-                            updateRental({ maximiumNumberOfDays: val })
-                        }
-                        placeholder={"e.g. 7"}
-                    />
-                    <CustomInput
-                        label={"Quantity"}
-                        type={"number"}
-                        value={quantity}
-                        onValueChange={setQuantity}
-                        placeholder={"e.g. 1"}
-                    />
+                    <Box data-field={"maximiumNumberOfDays"}>
+                        <CustomInput
+                            label={"Max Rental Days *"}
+                            type={"number"}
+                            value={rentaldata.maximiumNumberOfDays}
+                            onValueChange={(val) => {
+                                updateRental({ maximiumNumberOfDays: val });
+                                clearFieldError("maximiumNumberOfDays");
+                            }}
+                            placeholder={"e.g. 7"}
+                        />
+                        <FieldError message={errors.maximiumNumberOfDays} />
+                    </Box>
+                    <Box data-field={"quantity"}>
+                        <CustomInput
+                            label={"Quantity"}
+                            type={"number"}
+                            value={quantity}
+                            onValueChange={(val) => {
+                                setQuantity(val);
+                                clearFieldError("quantity");
+                            }}
+                            placeholder={"e.g. 1"}
+                        />
+                        <FieldError message={errors.quantity} />
+                    </Box>
                 </Grid>
 
                 <CustomSwitch
@@ -140,35 +209,56 @@ export function RentalForm({ editId }: RentalFormProps) {
                     setChecked={setIsNegotiable}
                 />
 
-                <MapLocationPicker
-                    label={"Rental Location *"}
-                    value={rentaldata.location}
-                    onChange={handleLocationChange}
-                />
+                <Box data-field={"location"}>
+                    <MapLocationPicker
+                        label={"Rental Location *"}
+                        value={rentaldata.location}
+                        onChange={handleLocationChange}
+                    />
+                    <FieldError message={errors.location} />
+                </Box>
 
                 <Grid templateColumns={["1fr", "1fr 1fr"]} gap={"4"}>
-                    <CustomInput
-                        label={"Phone"}
-                        value={phone}
-                        onValueChange={setPhone}
-                        placeholder={"080..."}
-                    />
-                    <CustomInput
-                        label={"Email"}
-                        type={"email"}
-                        value={email}
-                        onValueChange={setEmail}
-                        placeholder={"rental@example.com"}
-                    />
+                    <Box data-field={"phone"}>
+                        <CustomInput
+                            label={"Phone"}
+                            value={phone}
+                            onValueChange={(val) => {
+                                setPhone(val);
+                                clearFieldError("phone");
+                            }}
+                            placeholder={"080..."}
+                        />
+                        <FieldError message={errors.phone} />
+                    </Box>
+                    <Box data-field={"email"}>
+                        <CustomInput
+                            label={"Email"}
+                            type={"email"}
+                            value={email}
+                            onValueChange={(val) => {
+                                setEmail(val);
+                                clearFieldError("email");
+                            }}
+                            placeholder={"rental@example.com"}
+                        />
+                        <FieldError message={errors.email} />
+                    </Box>
                 </Grid>
 
-                <CustomInput
-                    textarea
-                    label={"Description & Terms"}
-                    value={rentaldata.description}
-                    onValueChange={(val) => updateRental({ description: val })}
-                    placeholder={"Describe condition, pickup terms, and inclusions..."}
-                />
+                <Box data-field={"description"}>
+                    <CustomInput
+                        textarea
+                        label={"Description & Terms *"}
+                        value={rentaldata.description}
+                        onValueChange={(val) => {
+                            updateRental({ description: val });
+                            clearFieldError("description");
+                        }}
+                        placeholder={"Describe condition, pickup terms, and inclusions..."}
+                    />
+                    <FieldError message={errors.description} />
+                </Box>
 
                 <CustomButton
                     text={editId ? "Update Rental" : "Publish Rental"}

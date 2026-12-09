@@ -68,7 +68,7 @@ export const defaultProductData: IProductDraft = {
     description: "",
     category: "",
     price: "",
-    quantity: 1,
+    quantity: "",
     hasDiscount: false,
     discountPrice: "",
     color: [],

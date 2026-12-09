@@ -19,6 +19,12 @@ describe("useServiceForm", () => {
             result.current.setName("Luxe Catering");
             result.current.setCategory("CATERING");
             result.current.setPrice("150000");
+            result.current.setExistingImages(["https://example.com/catering.jpg"]);
+            result.current.setLocation({
+                state: "Lagos",
+                locationDetails: "Lekki, Lagos",
+            });
+            result.current.setDescription("Full event catering services");
         });
 
         await act(async () => {

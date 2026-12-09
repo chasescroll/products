@@ -25,22 +25,25 @@ describe("useProductForm", () => {
         });
     });
 
-    it("adds and removes color and size tags without duplicates", () => {
+    it("adds custom color with hex code, warns on default/duplicate, and toggles sizes", () => {
         const { result } = renderHookWithProviders(() => useProductForm());
 
         act(() => {
-            result.current.addTag("color", "Black");
-            result.current.addTag("color", "Black");
-            result.current.addTag("size", "Large");
+            result.current.addTag("color", "Navy Blue", "#1E3A8A");
+            result.current.addTag("color", "Navy Blue", "#1E3A8A");
+            result.current.addTag("color", "Black", "#000000");
+            result.current.toggleDefaultSize("M");
+            result.current.addTag("size", "42");
         });
 
         expect(result.current.productdata.color).toEqual([
-            { label: "Black", color: "Black" },
+            { label: "Navy Blue", color: "#1E3A8A" },
         ]);
-        expect(result.current.productdata.size).toEqual(["Large"]);
+        expect(result.current.colorWarning).toContain("Black");
+        expect(result.current.productdata.size).toEqual(["M", "42"]);
 
         act(() => {
-            result.current.removeTag("color", "Black");
+            result.current.removeTag("color", "Navy Blue");
         });
 
         expect(result.current.productdata.color).toEqual([]);
@@ -52,8 +55,15 @@ describe("useProductForm", () => {
         act(() => {
             result.current.updateProduct({
                 name: "Studio Mic",
+                description: "Condenser studio microphone",
                 price: "25000",
                 category: "ELECTRONICS",
+                quantity: 5,
+                images: ["https://example.com/mic.jpg"],
+                location: {
+                    state: "Lagos",
+                    locationDetails: "Ikeja, Lagos",
+                },
             });
         });
 

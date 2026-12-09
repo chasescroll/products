@@ -23,9 +23,17 @@ describe("useRentalForm", () => {
         act(() => {
             result.current.updateRental({
                 name: "LED Stage Wall",
-                price: "90000",
+                description: "High brightness indoor/outdoor LED screen",
                 category: "SOUND_EQUIPMENT",
+                frequency: "DAILY",
+                maximiumNumberOfDays: "7",
+                images: ["https://example.com/led.jpg"],
+                location: {
+                    state: "Lagos",
+                    locationDetails: "Victoria Island, Lagos",
+                },
             });
+            result.current.setDailyPrice("90000");
         });
 
         await act(async () => {
