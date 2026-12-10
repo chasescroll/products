@@ -34,16 +34,17 @@ export default function TicketFormInput({
 }: IProps) {
   const { mainBackgroundColor } = useCustomTheme();
 
-  // 👇 Hook into Formik
-  const { values, errors, touched, setFieldValue } = useFormikContext<any>();
+  // 👇 Hook into Formik safely (may be undefined when rendered inside a root modal portal)
+  const formik = useFormikContext<any>();
+  const values = formik?.values;
+  const errors = formik?.errors;
+  const touched = formik?.touched;
+  const setFieldValue = formik?.setFieldValue;
 
   // Safely pull value, error, touched
   const value = getIn(values, name);
   const error = getIn(errors, name);
   const isTouched = getIn(touched, name);
-
-  console.log(error);
-  
 
   const [localValue, setLocalValue] = useState<string>("");
 
@@ -58,7 +59,7 @@ export default function TicketFormInput({
   const changeHandler = (val: string) => {
     const Uppercased = type === "number" ? val : capitalizeFLetter(val);
     setLocalValue(Uppercased);
-    setFieldValue(name, Uppercased);
+    setFieldValue?.(name, Uppercased);
   };
 
   return (

@@ -1,5 +1,6 @@
 "use client";
-import { CustomButton, CustomDatePicker, TicketFormInput } from "@/components/shared";
+import { CustomButton, CustomDatePicker } from "@/components/shared";
+import { CustomInput } from "@/components/custom";
 import { useModal } from "@/store/useRootModalStore";
 import useCustomTheme from "@/hooks/useTheme";
 import { Flex, Text } from "@chakra-ui/react";
@@ -24,12 +25,15 @@ export default function EarlyBirdBtn(
 
     const [open, setOpen] = useState(false)
 
+    const earlyBird = value?.productTypeData?.[0];
+    const hasEarlyBird = earlyBird?.ticketType === "Early Bird";
+
     const clickHandler = () => {
-        if (value.productTypeData[0].ticketType !== "Early Bird") {
-            const clone = [...value.productTypeData]
+        if (!hasEarlyBird) {
+            const clone = [...(value?.productTypeData || [])]
             const ticket = {
                 totalNumberOfTickets: "",
-                ticketPrice: null,
+                ticketPrice: "",
                 ticketType: "Early Bird",
                 minTicketBuy: 1,
                 maxTicketBuy: 1,
@@ -37,6 +41,7 @@ export default function EarlyBirdBtn(
                 endTime: "",
                 startDate: "",
                 endDate: "",
+                description: "",
                 isFree: false
             }
             clone.unshift(ticket)
@@ -46,8 +51,8 @@ export default function EarlyBirdBtn(
     }
 
     const removeHandler = () => {
-        if(!eventData?.ticketBought) {
-            const clone = [...value.productTypeData]
+        if(!eventData?.ticketBought && hasEarlyBird) {
+            const clone = [...(value?.productTypeData || [])]
     
             clone?.shift()
     
@@ -96,26 +101,47 @@ export default function EarlyBirdBtn(
     useModal({
         open,
         size: ["full", "full", "lg"],
+        title: "Early Bird Ticket",
         close: removeHandler,
         closeBtn: true,
         children: (
-            <Flex pos={"relative"} w={"full"} h={["100vh", "100vh" ,"80vh"]} overflowY={"auto"}  flexDir={"column"} rounded={"2xl"} gap={"4"} p={"4"} >
-                <Flex flexDir={"column"} gap={"2"} >
-                    <Text fontSize={"22px"} fontWeight={"600"} >Early Bird Ticket</Text>
-                    <Text>Enter the ticket information</Text>
-                </Flex>
-                <TicketFormInput disabled={true} name={`productTypeData[0].ticketType`} label="Enter Ticket Name" />
-                <TicketFormInput  type="number" name={`productTypeData[0].ticketPrice`} label="Enter Price" />
-                <TicketFormInput type="number" name={`productTypeData[0].totalNumberOfTickets`} label="Total number of tickets available to be sold for your events" />
+            <Flex pos={"relative"} w={"full"} flexDir={"column"} rounded={"2xl"} gap={"4"} p={"4"} >
+                <Text fontSize={"14px"} opacity={0.8}>Enter the ticket information</Text>
+                <CustomInput
+                    disabled={true}
+                    value={earlyBird?.ticketType || "Early Bird"}
+                    onValueChange={() => {}}
+                    label="Enter Ticket Name"
+                />
+                <CustomInput
+                    type="number"
+                    value={earlyBird?.ticketPrice ?? ""}
+                    onValueChange={(val) => setValue("productTypeData[0].ticketPrice", val)}
+                    label="Enter Price"
+                    placeholder="0"
+                />
+                <CustomInput
+                    type="number"
+                    value={earlyBird?.totalNumberOfTickets ?? ""}
+                    onValueChange={(val) => setValue("productTypeData[0].totalNumberOfTickets", val)}
+                    label="Total number of tickets available to be sold for your events"
+                    placeholder="e.g. 50"
+                />
                 <Flex flexDir={"column"} gap={"0.5"} >
                     <Text fontSize={"14px"} fontWeight={"medium"} >Indicate the maximum number of tickets each user can purchase for your event</Text>
-                    <NumberPicker value={value?.productTypeData[0]?.maxTicketBuy} name={`productTypeData[0].maxTicketBuy`} setValue={setValue} />
+                    <NumberPicker value={earlyBird?.maxTicketBuy ?? 1} name={`productTypeData[0].maxTicketBuy`} setValue={setValue} />
                 </Flex>
                 <Flex gap={"4"} flexDir={"column"} w={"full"} >
-                    <CustomDatePicker label="Start *" end={value?.endDate} name={["productTypeData[0].startDate", "productTypeData[0].startTime", "productTypeData[0].endDate", "productTypeData[0].endTime"]} value={value?.productTypeData[0]?.startDate} setValue={setValue} />
-                    <CustomDatePicker label="End *" start={value?.productTypeData[0]?.startDate}  end={value?.endDate} name={["productTypeData[0].endDate", "productTypeData[0].endTime"]} value={value?.productTypeData[0]?.endDate} setValue={setValue} />
+                    <CustomDatePicker label="Start *" end={value?.endDate} name={["productTypeData[0].startDate", "productTypeData[0].startTime", "productTypeData[0].endDate", "productTypeData[0].endTime"]} value={earlyBird?.startDate} setValue={setValue} />
+                    <CustomDatePicker label="End *" start={earlyBird?.startDate} end={value?.endDate} name={["productTypeData[0].endDate", "productTypeData[0].endTime"]} value={earlyBird?.endDate} setValue={setValue} />
                 </Flex>
-                <TicketFormInput textarea={true} name={`productTypeData[0].description`} label="Enter Ticket Description" />
+                <CustomInput
+                    textarea={true}
+                    value={earlyBird?.description ?? ""}
+                    onValueChange={(val) => setValue("productTypeData[0].description", val)}
+                    label="Enter Ticket Description"
+                    placeholder="Optional ticket details..."
+                />
                 <Flex w={"full"} justifyContent={"end"} >
                     <CustomButton onClick={closeHandler} text={"Done"} px={"6"} width={"fit-content"} borderRadius={"999px"} />
                 </Flex>
